@@ -23,7 +23,7 @@ const LAYOUT_NOTE = {
 };
 
 export const SettingsPage: React.FC<{ onOpenSetup: () => void }> = ({ onOpenSetup }) => {
-  const { settings, setTheme, setFont, setLayout, setUnit, resetSettings } = useSettings();
+  const { settings, setTheme, setFont, setLayout, setUnit, setFlag, resetSettings } = useSettings();
   const { exportDataAsJSON, importDataFromJSON, resetToDefaults } = useCoffee();
   const { mode } = useLayout();
   const u = settings.units;
@@ -144,12 +144,24 @@ export const SettingsPage: React.FC<{ onOpenSetup: () => void }> = ({ onOpenSetu
               })}
             </div>)}
 
+          {section('Brewing', 'Sounds and voice while the timer runs.',
+            <div className="mt-1">
+              <div className="flex items-center justify-between gap-3 border-b border-rule min-h-[56px] py-1.5">
+                <span className="text-[15px] font-semibold">Step bell <InfoTip title="Step bell">A short bell rings when each step ends, and a double bell at the end of the last step. It plays at your media volume.</InfoTip></span>
+                <Segmented label="Step bell" value={settings.stepBell ? 'on' : 'off'} onChange={(v) => setFlag('stepBell', v === 'on')} options={[{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }]} />
+              </div>
+              <div className="flex items-center justify-between gap-3 border-b border-rule min-h-[56px] py-1.5">
+                <span className="text-[15px] font-semibold">Warn before voice uses mobile data <InfoTip title="Voice control and data">Voice control uses your phone’s speech service, which can send audio over the internet. On mobile data the app asks first, unless you turn this off.</InfoTip></span>
+                <Segmented label="Mobile data warning" value={settings.voiceDataWarning ? 'on' : 'off'} onChange={(v) => setFlag('voiceDataWarning', v === 'on')} options={[{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }]} />
+              </div>
+            </div>)}
+
           {section('Your data', 'Stored on this device. Back it up before you change phones.',
             <div className="mt-3 flex flex-col gap-3">
               <div className="flex flex-wrap gap-2.5">
                 <Btn size="md" onClick={exportData}>Copy backup</Btn>
                 <Btn size="md" onClick={importData} disabled={!importText.trim()}>Restore from pasted backup</Btn>
-                <Btn size="md" onClick={onOpenSetup}>Customise setup & tools</Btn>
+                <Btn size="md" onClick={onOpenSetup}>Set up again</Btn>
               </div>
               <textarea value={importText} onChange={(e) => setImportText(e.target.value)} rows={3} placeholder="Paste a CoffeeWorks backup here to restore it" className="w-full border border-ink p-3 text-[13px] bg-paper" aria-label="Backup text" />
               {status && <p role="status" className="text-[14px] font-semibold">{status}</p>}

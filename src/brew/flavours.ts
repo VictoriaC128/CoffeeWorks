@@ -68,7 +68,10 @@ export function suggestFlavours(bean: Bean | undefined, sessions: BrewSession[])
       .filter((s) => s.beanId === bean.id || s.beanName === bean.name)
       .forEach((s) => (s.flavourTags || []).forEach((t) => past.set(t, (past.get(t) || 0) + 1)));
     const pastRanked = [...past.entries()].sort((a, b) => b[1] - a[1]).map(([k]) => k);
-    const recorded = Array.from(new Set([...(bean.tastingNotes || []).map((t) => t.trim()).filter(Boolean), ...pastRanked]));
+    // The user's own notes first, then notes picked in past brews, then the bag's notes
+    const clean = (a?: string[]) => (a || []).map((t) => t.trim()).filter(Boolean);
+    const seen = new Set<string>();
+    const recorded = [...clean(bean.userNotes), ...pastRanked, ...clean(bean.tastingNotes)].filter((t) => { const k = t.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
     if (recorded.length) return { notes: recorded, source: 'recorded' };
     const hasProfile = !!(bean.origin || bean.region || bean.roastLevel || bean.processMethod);
     if (hasProfile) return { notes: fromProfile(bean), source: 'profile' };

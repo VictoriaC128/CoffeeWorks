@@ -21,6 +21,10 @@ export interface AppSettings {
   font: FontId;
   layout: LayoutPref;
   units: Units;
+  /** Bell at the end of each step */
+  stepBell: boolean;
+  /** Warn before voice control uses mobile data */
+  voiceDataWarning: boolean;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -28,6 +32,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   font: 'archivo',
   layout: 'auto',
   units: { coffee: 'g', water: 'ml', temp: 'c', hardness: 'ppm', flow: 'gs', grind: 'dial', time: 'ms' },
+  stepBell: true,
+  voiceDataWarning: true,
 };
 
 export const THEMES: { id: ThemeId; name: string; note: string; dark: boolean; swatch: [string, string] }[] = [
@@ -52,6 +58,7 @@ interface SettingsCtx {
   setFont: (f: FontId) => void;
   setLayout: (l: LayoutPref) => void;
   setUnit: <K extends keyof Units>(key: K, value: Units[K]) => void;
+  setFlag: (key: 'stepBell' | 'voiceDataWarning', value: boolean) => void;
   resetSettings: () => void;
 }
 
@@ -84,6 +91,7 @@ export const SettingsProvider: React.FC<{ children: ReactNode }> = ({ children }
     setFont: (font) => setSettings((s) => ({ ...s, font })),
     setLayout: (layout) => setSettings((s) => ({ ...s, layout })),
     setUnit: (key, value) => setSettings((s) => ({ ...s, units: { ...s.units, [key]: value } })),
+    setFlag: (key, value) => setSettings((s) => ({ ...s, [key]: value })),
     resetSettings: () => setSettings(DEFAULT_SETTINGS),
   }), [settings]);
 

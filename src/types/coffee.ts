@@ -36,7 +36,12 @@ export interface Bean {
   elevationMeters?: number;
   roastLevel: RoastLevel;
   processMethod: ProcessMethod;
+  /** Notes printed on the bag / from the seller */
   tastingNotes: string[];
+  /** What the user tastes in this bean */
+  userNotes?: string[];
+  /** Photo of the bag (file URI on the device) */
+  photoPath?: string;
   aroma: string;
   roastDate: string; // YYYY-MM-DD
   degassingDaysIdeal?: number;
@@ -205,10 +210,14 @@ export interface Recipe {
   showerScreen?: string;
   /** The user's own steps and timings; replaces the preset schedule when present. */
   customSteps?: BrewStep[];
-  /** Prep checklist shown before the first step. */
+  /** Old prep snapshot (tool names copied from Gear). Kept for reading older data. */
   prepItems?: PrepItem[];
+  /** The user's per-recipe prep choices, keyed by prep item id; tool names always come live from the rig. */
+  prepChoices?: Record<string, { use: boolean; setting?: string }>;
   /** Recipe this one was copied from ("my version"). */
   baseRecipeId?: string;
+  /** A one-off variant (e.g. a Drink Lab base) that isn't saved in the vault. */
+  isAdHoc?: boolean;
   /** The user's own brew method this recipe uses (see CustomMethod). */
   methodId?: string;
   isDefault?: boolean; // Set as default recipe for this category
@@ -274,6 +283,8 @@ export interface BrewSession {
   flavourTags?: string[];
   stepTimes?: { name: string; plannedSeconds: number; actualSeconds: number }[];
   prepUsed?: { name: string; tool: string; use: boolean }[];
+  /** Photo of the finished brew (file URI on the device) */
+  photoPath?: string;
 }
 
 export interface CategoryToolSelections {
@@ -312,6 +323,8 @@ export interface UserPreferences {
   primaryCategory: CoffeeCategory;
   defaultRecipePerCategory: Partial<Record<CoffeeCategory, string>>;
   hasCompletedOnboarding: boolean;
+  /** Favourite brewing methods, in order, chosen in first-start setup */
+  favouriteCategories?: CoffeeCategory[];
   lastUsedToolsPerCategory?: Partial<Record<CoffeeCategory, CategoryToolSelections>>;
   setupHistory?: SetupChangeLog[];
 }

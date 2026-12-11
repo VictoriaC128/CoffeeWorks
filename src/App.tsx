@@ -43,7 +43,7 @@ const MainContent: React.FC = () => {
   const handleLaunchBrewFromDrink = (category: CoffeeCategory, dose: number, yieldGrams: number, title: string) => {
     const match = recipes.find((r) => r.category === category) || recipes[0];
     if (match) {
-      setSelectedRecipeForBrew({ ...match, title: `${title} Base (${yieldGrams}g yield)`, doseGrams: dose, yieldGrams });
+      setSelectedRecipeForBrew({ ...match, title: `${title} Base (${yieldGrams}g yield)`, doseGrams: dose, yieldGrams, isAdHoc: true });
     }
     go('brew');
   };

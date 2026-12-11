@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { History, Trash2 } from 'lucide-react';
 import { useCoffee } from '../context/CoffeeContext';
 import { BrewSession } from '../types/coffee';
@@ -7,6 +7,8 @@ import { grindShort } from '../brew/steps';
 import { Caps } from '../brew/ui';
 import { useSettings, Units } from '../settings/SettingsContext';
 import * as F from '../settings/format';
+import { photoSrc } from '../platform/photos';
+import { Sheet } from '../brew/ui';
 
 const SENSORY: { key: 'acidity' | 'sweetness' | 'bitterness' | 'body' | 'overall'; label: string }[] = [
   { key: 'acidity', label: 'Acidity' },
@@ -101,6 +103,7 @@ const SessionEntry: React.FC<{ session: BrewSession; u: Units; onDelete: () => v
     <article className="border-b border-ink">
       {/* Title row */}
       <div className="px-5 sm:px-7 pt-4 pb-3 flex items-start gap-3">
+        {session.photoPath && <BrewPhoto path={session.photoPath} title={session.recipeTitle} />}
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px]">
             <span className="inline-flex items-center gap-1.5 font-bold">
@@ -234,5 +237,22 @@ const SessionEntry: React.FC<{ session: BrewSession; u: Units; onDelete: () => v
         )}
       </div>
     </article>
+  );
+};
+
+/** Thumbnail of the finished brew; tap for full size. */
+const BrewPhoto: React.FC<{ path: string; title: string }> = ({ path, title }) => {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} className="shrink-0" aria-label={`Photo of ${title}. Tap to enlarge`}>
+        <img src={photoSrc(path)} alt="" className="w-16 h-16 sm:w-20 sm:h-20 object-cover border border-ink" />
+      </button>
+      {open && (
+        <Sheet title={title} onClose={() => setOpen(false)}>
+          <img src={photoSrc(path)} alt={`Photo of ${title}`} className="w-full max-h-[70dvh] object-contain" />
+        </Sheet>
+      )}
+    </>
   );
 };

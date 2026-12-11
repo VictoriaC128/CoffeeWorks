@@ -1,11 +1,13 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ArrowLeft, Check, Wrench } from 'lucide-react';
 import { BrewModel } from './model';
-import { Btn, Caps, Segmented, Stepper } from './ui';
+import { Btn, Caps, Segmented, Stepper, TapToType } from './ui';
+import { SaveRecipeSheet } from './SaveRecipe';
+import { choicesFromPrep } from './model';
 import { useSettings } from '../settings/SettingsContext';
 import * as F from '../settings/format';
 import { useCoffee } from '../context/CoffeeContext';
-import { shiftGrind, grindShort } from './steps';
+import { shiftGrind, grindShort, parseGrind } from './steps';
 import { LayoutMode } from '../shell/LayoutContext';
 import { InfoTip } from './InfoTip';
 
@@ -25,7 +27,9 @@ const EFFECTS_WATER: [string, string][] = [
 /** Step 00: dose, water, grind, temperature, water profile and the prep checklist. */
 export const PrepView: React.FC<{ m: BrewModel; layout: LayoutMode; onDone: () => void; onBack: () => void; onOpenGear: () => void }> = ({ m, layout, onDone, onBack, onOpenGear }) => {
   const { settings, setUnit } = useSettings();
-  const { waterProfiles, updateRecipe } = useCoffee();
+  const { waterProfiles, updateRecipe, addRecipe, setSelectedRecipeForBrew, gearProfiles } = useCoffee();
+  const [saving, setSaving] = useState(false);
+  const [savedTo, setSavedTo] = useState('');
   const u = settings.units;
   const { setup, setSetup, recipe, mode } = m;
   const isEsp = mode.pressure;
@@ -41,13 +45,40 @@ export const PrepView: React.FC<{ m: BrewModel; layout: LayoutMode; onDone: () =
   const usedCount = setup.prep.filter((p) => p.use).length;
   const doneCount = setup.prep.filter((p) => p.use && setup.prepDone.includes(p.id)).length;
 
-  const savePrep = () => updateRecipe(recipe.id, { prepItems: setup.prep, doseGrams: setup.dose, yieldGrams: setup.water, ratio: Number(ratio.toFixed(2)), waterTempC: setup.tempC, grindSetting: setup.grind, waterProfileId: setup.waterProfileId });
+  const savePrep = (name: string, how: 'update' | 'new') => {
+    const fields = {
+      title: name,
+      prepChoices: choicesFromPrep(setup.prep),
+      doseGrams: setup.dose,
+      yieldGrams: setup.water,
+      ratio: Number(ratio.toFixed(2)),
+      waterTempC: setup.tempC,
+      grindSetting: setup.grind,
+      waterProfileId: setup.waterProfileId,
+      beanId: setup.beanId,
+      gearId: setup.gearId,
+    };
+    if (how === 'update') {
+      updateRecipe(recipe.id, fields);
+    } else {
+      const { id, createdAt, updatedAt, isAdHoc, ...rest } = recipe;
+      const created = addRecipe({ ...rest, ...fields, isDefault: false });
+      setSelectedRecipeForBrew(created);
+    }
+    setSaving(false);
+    setSavedTo(name);
+    window.setTimeout(() => setSavedTo(''), 5000);
+  };
+  const tap = (label: string, value: string, unit: string, onCommit: (t: string) => boolean, numeric = true) => (
+    <TapToType label={label} value={value} unit={unit} onCommit={onCommit} numeric={numeric} />
+  );
+  const rigsFirst = [...gearProfiles].sort((a, b) => Number(b.category === (m.method?.parent ?? recipe.category)) - Number(a.category === (m.method?.parent ?? recipe.category)));
 
-  const dial = (key: string, k: React.ReactNode, value: string, unit: string, sub: React.ReactNode, ctl: React.ReactNode, changed = false) => (
+  const dial = (key: string, k: React.ReactNode, value: React.ReactNode, unit: string, sub: React.ReactNode, ctl: React.ReactNode, changed = false) => (
     <div key={key} className="px-4 sm:px-5 py-3 border-r border-b border-rule min-w-0 flex flex-col">
       <Caps className="flex items-center gap-1.5">{k}</Caps>
       <div className={`num font-extrabold leading-none mt-2 mb-1 whitespace-nowrap ${wide ? 'text-[52px]' : 'text-[44px]'} ${changed ? mode.text : ''}`}>
-        {value}<span className="text-[18px] font-semibold text-mute ml-1 tracking-normal" style={{ fontStretch: '100%' }}>{unit}</span>
+        {value}{unit && <span className="text-[18px] font-semibold text-mute ml-1 tracking-normal" style={{ fontStretch: '100%' }}>{unit}</span>}
       </div>
       <div className="text-[13px] text-mute leading-snug min-h-[34px]">{sub}</div>
       <div className="mt-2">{ctl}</div>
@@ -59,19 +90,26 @@ export const PrepView: React.FC<{ m: BrewModel; layout: LayoutMode; onDone: () =
   );
 
   const dials = [
-    dial('dose', 'Dose', F.coffee(setup.dose, u).value, F.coffee(setup.dose, u).unit,
+    dial('dose', 'Dose', tap('Dose', F.coffee(setup.dose, u).value, '', (t) => { const g = F.parseCoffee(t, u); if (g === null) return false; set({ dose: g }); return true; }), F.coffee(setup.dose, u).unit,
       <>Ratio <b className="text-ink">1:{ratio.toFixed(1)}</b></>,
       <Stepper label="dose" onMinus={() => set({ dose: Math.max(1, +(setup.dose - 0.1).toFixed(1)) })} onPlus={() => set({ dose: +(setup.dose + 0.1).toFixed(1) })} />),
     dial('water', <>{isEsp ? 'Yield out' : 'Water'}{unitToggle(isEsp ? 'coffee' : 'water', isEsp ? [{ value: 'g', label: 'g' }, { value: 'oz', label: 'oz' }] : [{ value: 'ml', label: 'ml' }, { value: 'g', label: 'g' }, { value: 'oz', label: 'fl oz' }])}</>,
-      F.scale(setup.water, u, mode.scaleIsWater).value, F.scale(setup.water, u, mode.scaleIsWater).unit,
+      tap(isEsp ? 'Yield' : 'Water', F.scale(setup.water, u, mode.scaleIsWater).value, '', (t) => { const g = F.parseScale(t, u, mode.scaleIsWater); if (g === null) return false; set({ water: g }); return true; }), F.scale(setup.water, u, mode.scaleIsWater).unit,
       isEsp ? <>Stop by weight · ratio 1:{ratio.toFixed(1)}</> : <>Pours rescale to match · default unit from Settings</>,
       <Stepper label={isEsp ? 'yield' : 'water'} onMinus={() => set({ water: Math.max(1, setup.water - (isEsp ? 1 : 5)) })} onPlus={() => set({ water: setup.water + (isEsp ? 1 : 5) })} />),
     dial('grind', <>Grind{grindChanged && <span className={`ml-1 ${mode.bg} ${mode.on} px-1.5 py-0.5 text-[10px] tracking-[0.08em]`}>changed</span>}</>,
-      grindShort(setup.grind), '',
+      tap('Grind', grindShort(setup.grind), '', (t) => {
+        const v = t.trim().replace(/^#/, '');
+        if (!v) return false;
+        const g = parseGrind(setup.grind);
+        // Numbered grinds keep the grinder text around the number; anything else replaces the setting
+        if (g && /^\d+(\.\d+)?$/.test(v)) set({ grind: `${g.prefix}${v}${g.suffix}` }); else set({ grind: t.trim() });
+        return true;
+      }, !!parseGrind(setup.grind)), '',
       <>{setup.grind}{grindChanged && <s className="block">{grindShort(recipe.grindSetting)} in recipe</s>}</>,
       shiftGrind(setup.grind, 1) ? <Stepper label="grind" onMinus={() => set({ grind: shiftGrind(setup.grind, -1)! })} onPlus={() => set({ grind: shiftGrind(setup.grind, 1)! })} /> : <span className="text-[12px] text-mute">Set a numbered grind in the recipe to step it here.</span>,
       grindChanged),
-    dial('temp', isEsp ? 'Brew temp' : 'Water temp', F.temp(setup.tempC, u).value, F.temp(setup.tempC, u).unit,
+    dial('temp', isEsp ? 'Brew temp' : 'Water temp', tap('Temperature', F.temp(setup.tempC, u).value, '', (t) => { const c = F.parseTemp(t, u); if (c === null) return false; set({ tempC: c }); return true; }), F.temp(setup.tempC, u).unit,
       !isEsp ? <TempScale c={setup.tempC} /> : <>Group or boiler target</>,
       <Stepper label="temperature" onMinus={() => set({ tempC: +(setup.tempC - (isEsp ? 0.5 : 1)).toFixed(1) })} onPlus={() => set({ tempC: +(setup.tempC + (isEsp ? 0.5 : 1)).toFixed(1) })} />),
   ];
@@ -101,6 +139,16 @@ export const PrepView: React.FC<{ m: BrewModel; layout: LayoutMode; onDone: () =
 
       <section className={`grid flex-1 ${wide ? 'grid-cols-[1fr_320px]' : 'grid-cols-1'}`}>
         <div className="min-w-0">
+          <div className="px-5 sm:px-7 py-2.5 border-b border-rule flex flex-wrap items-center gap-x-3 gap-y-2">
+            <label className="flex items-center gap-2 min-w-0 flex-1 basis-[240px]">
+              <Caps className="shrink-0">Rig</Caps>
+              <select value={m.gear?.id ?? ''} onChange={(e) => set({ gearId: e.target.value || undefined })} className="flex-1 min-w-0 h-11 border border-ink bg-paper px-2 text-[14px] font-semibold" aria-label="Rig for this brew">
+                {!m.gear && <option value="">No rig in Gear yet</option>}
+                {rigsFirst.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+              </select>
+            </label>
+            <Btn size="md" onClick={onOpenGear}><Wrench className="w-4 h-4" aria-hidden />Edit tools in Gear</Btn>
+          </div>
           <table className="w-full border-collapse text-[14px]">
             <thead>
               <tr className="text-left">
@@ -136,10 +184,7 @@ export const PrepView: React.FC<{ m: BrewModel; layout: LayoutMode; onDone: () =
               })}
             </tbody>
           </table>
-          <div className="mx-5 sm:mx-7 my-3 flex flex-wrap items-center gap-3">
-            <Btn size="md" onClick={onOpenGear}><Wrench className="w-4 h-4" aria-hidden />Edit tools in Gear</Btn>
-            <span className="text-[12.5px] text-mute">Skip leaves a tool out of this brew only.</span>
-          </div>
+          <p className="mx-5 sm:mx-7 my-2.5 text-[12.5px] text-mute">Tools update from Gear as soon as you change them. Skip leaves a tool out of this brew only.</p>
         </div>
 
         <aside className={`${wide ? 'border-l border-rule' : 'border-t border-rule'} px-5 py-3.5 flex flex-col gap-3`}>
@@ -187,10 +232,16 @@ export const PrepView: React.FC<{ m: BrewModel; layout: LayoutMode; onDone: () =
 
       <footer className="border-t border-ink flex flex-wrap items-center gap-3 px-5 sm:px-7 py-3 pb-safe">
         <Btn onClick={onBack}>Back</Btn>
-        <Btn variant="ghost" size="md" onClick={savePrep}>Save prep to recipe</Btn>
-        <span className="text-[12px] text-mute">{doneCount} of {usedCount} done · {setup.prep.length - usedCount} skipped · saved with the brew</span>
+        <Btn variant="ghost" size="md" onClick={() => setSaving(true)}>Save prep to recipe</Btn>
+        {savedTo
+          ? <span role="status" className="text-[13px] font-bold text-ok">Saved to {savedTo} ✓</span>
+          : <span className="text-[12px] text-mute">{doneCount} of {usedCount} done · {setup.prep.length - usedCount} skipped · saved with the brew</span>}
         <Btn variant="primary" className="ml-auto px-8" onClick={onDone}>Prep done · {isEsp ? 'pull shot' : 'start brew'}</Btn>
       </footer>
+      {saving && (
+        <SaveRecipeSheet title="Save prep to recipe" current={recipe} canUpdate={!recipe.isAdHoc} side={wide}
+          onSave={savePrep} onClose={() => setSaving(false)} />
+      )}
     </div>
   );
 };

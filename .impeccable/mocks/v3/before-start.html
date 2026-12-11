@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Before you start · mockup</title>
+<style>
+@font-face{font-family:'Archivo Variable';src:url(../../../node_modules/@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2) format('woff2');font-weight:100 900;font-stretch:62% 125%}
+:root{--ink:#151515;--mute:#6B6B66;--rule:#E3E2DD;--tint:#F3F2EE;--flow:#E8590C;--c:#2747D6}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#E9E8E4;font-family:'Archivo Variable',sans-serif;color:var(--ink);font-variant-numeric:tabular-nums;padding:20px;width:2080px}
+h1{font-size:18px;font-weight:800}
+.lede{font-size:13.5px;color:#55554F;margin:4px 0 16px;max-width:980px;line-height:1.45}
+.row{display:flex;gap:24px;align-items:flex-start}
+.cap{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#55554F;margin-bottom:6px}
+.dev{background:#fff;border:1px solid var(--ink);overflow:hidden;display:flex;flex-direction:column;position:relative}
+.k{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);font-weight:700}
+.num{font-stretch:78%;letter-spacing:-.03em;font-weight:800}
+/* label band */
+.band{background:var(--c);color:#fff;padding:13px 16px 11px;display:flex;gap:10px;align-items:flex-start}
+.band .lot{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.band .t{font-weight:900;font-stretch:106%;font-size:19px;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
+.chip{border:1px solid #fff;height:38px;padding:0 10px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;display:flex;align-items:center;gap:5px;flex:none}
+/* before you start */
+.bys{border-bottom:1px solid var(--ink)}
+.bys .hd{display:flex;align-items:center;justify-content:space-between;padding:8px 16px 4px}
+.bys .hd b{font-size:12px;letter-spacing:.1em;text-transform:uppercase}
+.bys .hd span{font-size:12px;color:var(--mute)}
+.line{display:grid;grid-template-columns:62px 1fr auto;gap:10px;align-items:center;padding:7px 16px;border-top:1px solid var(--rule);min-height:52px}
+.line .v{font-size:15px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.line .s{font-size:12px;color:var(--mute);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.line .go{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--ink);height:34px;padding:0 9px;display:flex;align-items:center}
+.sq{display:inline-block;width:11px;height:11px;margin-right:6px;vertical-align:0}
+.dot{display:inline-block;width:9px;height:9px;background:#1F7A55;margin-right:5px}
+/* step + controls (phone) */
+.step{padding:8px 16px 8px;border-bottom:1px solid var(--ink)}
+.step .nm{font-size:16px;font-weight:700;margin-top:1px}
+.cnt{display:flex;align-items:flex-end;gap:12px;margin-top:2px}
+.cnt .big{font-size:96px;line-height:.84}
+.cnt .side{padding-bottom:4px}
+.cnt .side div:first-child{font-size:17px;color:var(--mute);font-weight:600}
+.cnt .side div:last-child{font-size:14.5px;font-weight:600}
+.stats{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--rule)}
+.stats div{padding:5px 16px}
+.stats div:first-child{border-right:1px solid var(--rule)}
+.stats .v{font-size:22px;font-weight:700}
+.stats small{font-size:12px;color:var(--mute);font-weight:500;margin-left:3px}
+.tl{padding:6px 16px 4px;border-bottom:1px solid var(--rule)}
+.bar{display:flex;height:20px;border:1px solid var(--ink)}
+.bar i{border-right:2px solid var(--ink)}.bar i:last-child{border-right:0}
+.bar i.d{background:var(--ink);border-right-color:#fff}
+.times{display:flex;justify-content:space-between;font-size:10.5px;color:var(--mute);margin-top:2px}
+ol{list-style:none;flex:1;overflow:hidden}
+ol li{display:grid;grid-template-columns:26px 1fr auto 56px;gap:4px;align-items:baseline;padding:6px 16px;border-bottom:1px solid var(--rule);font-size:14px}
+ol li .d{font-size:18px}
+ol li .g{text-align:right;color:var(--mute);font-size:12.5px}
+ol li.now{background:var(--c);color:#fff;font-weight:700}ol li.now .g{color:#fff;opacity:.85}
+.ctl{border-top:1px solid var(--ink);padding:8px 16px 10px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.btn{height:44px;border:1px solid var(--ink);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;gap:6px}
+.btn.p{background:var(--ink);color:#fff;height:54px;grid-column:1/-1;font-size:16px}
+.tabs{border-top:1px solid var(--ink);display:grid;grid-template-columns:repeat(5,1fr);height:58px}
+.tabs span{display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--mute);font-weight:600}
+.tabs span.on{color:var(--ink);font-weight:800;box-shadow:inset 0 3px 0 var(--ink)}
+.note{position:absolute;right:-1px;font-size:11px;background:#FFF3B0;border:1px solid #B8A000;padding:3px 6px;font-weight:600}
+/* tablet */
+.tab{width:1194px;height:834px;display:grid;grid-template-columns:212px 1fr}
+.rail{border-right:1px solid var(--rule);display:flex;flex-direction:column}
+.rail .mk{padding:20px 20px 16px;font-weight:900;font-stretch:112%;font-size:20px;border-bottom:1px solid var(--rule)}
+.rail a{display:flex;justify-content:space-between;padding:0 20px;height:40px;align-items:center;font-size:15px;font-weight:500}
+.rail a.on{background:var(--ink);color:#fff;font-weight:700}
+.rail .h{padding:14px 20px 6px}
+.rail .dr{display:grid;grid-template-columns:14px 1fr auto;gap:10px;align-items:center;padding:0 20px;height:36px;font-size:13px;font-weight:600}
+.rail .dr em{font-style:normal;font-size:11px;color:var(--mute)}
+.tm{display:flex;flex-direction:column;min-width:0}
+.tband{background:var(--c);color:#fff;padding:16px 28px;display:flex;align-items:flex-end;gap:20px}
+.tband .lot{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;opacity:.85}
+.tband .t{font-weight:900;font-stretch:106%;font-size:28px;letter-spacing:-.025em;margin-top:6px}
+.tbys{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--ink)}
+.tbys .cell{padding:10px 18px 12px;border-right:1px solid var(--rule);display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:start;min-width:0}
+.tbys .cell:last-child{border-right:0}
+.tbys .v{font-size:18px;font-weight:800;line-height:1.15;grid-column:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbys .s{font-size:12.5px;color:var(--mute);grid-column:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbys .go{grid-column:2;grid-row:1/4;align-self:center;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--ink);height:38px;padding:0 11px;display:flex;align-items:center}
+.tclock{display:grid;grid-template-columns:1fr 300px;border-bottom:1px solid var(--ink);flex:1}
+.tclock .l{padding:14px 28px;display:flex;flex-direction:column}
+.tclock .big{font-size:120px;line-height:.82;margin:auto 0}
+.tclock .big small{font-size:34px;color:var(--mute);font-weight:600;font-stretch:100%;letter-spacing:0;margin-left:10px}
+.sidep{border-left:1px solid var(--rule);display:grid;grid-template-rows:1fr 1fr 1fr}
+.sidep div{padding:10px 22px;border-bottom:1px solid var(--rule);display:flex;flex-direction:column;justify-content:center}
+.sidep div:last-child{border-bottom:0}
+.sidep .v{font-size:38px;font-weight:700}
+.boxes{display:grid;grid-template-columns:150px repeat(5,1fr);border-bottom:1px solid var(--rule)}
+.boxes div{padding:8px 14px;border-right:1px solid var(--rule)}
+.boxes div:last-child{border-right:0}
+.boxes .n{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--mute)}
+.boxes .nm{font-size:13.5px;font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.boxes .d{font-size:26px;margin-top:2px}
+.tfoot{border-top:1px solid var(--ink);display:flex;gap:12px;padding:12px 28px;align-items:center;margin-top:auto}
+.tfoot .btn{height:54px;padding:0 24px;font-size:16px}
+.tfoot .btn.p{margin-left:auto;grid-column:auto;padding:0 36px}
+
+/* bold tablet timeline */
+.btl{padding:12px 28px 6px;border-bottom:1px solid var(--rule)}
+.btl .capr{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);font-weight:700;margin-bottom:6px}
+.btl .capr a{color:var(--ink);text-decoration:underline}
+.bbar{position:relative;display:flex;height:104px;gap:4px;flex:1}
+.bwrap{display:flex;gap:4px;align-items:stretch}
+.bprep{width:118px;flex:none;background:var(--tint);border:2px solid var(--ink);padding:10px 12px;display:flex;flex-direction:column;justify-content:center}
+.bprep .n{font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:800;color:var(--mute)}
+.bprep .d{font-size:30px;margin-top:2px}
+.bprep .g{font-size:13px;color:var(--mute);text-decoration:underline}
+.bbar .sg{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:0 14px;font-size:19px;font-weight:800;white-space:nowrap;overflow:hidden;background:#E3E8FB;color:#1A2E8A;border:2px solid #2747D6}
+.bbar .sg.d{background:var(--ink);border-color:var(--ink);color:#fff}
+.bbar .sg.n{background:#2747D6;border-color:#2747D6;color:#fff}
+.bbar .sg.n .fill{position:absolute;inset:0 auto 0 0;background:#14257A}
+.bbar .sg.n span{position:relative}
+.bbar .sg small{font-weight:800;opacity:.85;margin-left:0;font-size:30px;font-stretch:80%;letter-spacing:-.02em;line-height:1.05}
+.bbar .sg em{font-style:normal;font-size:13px;font-weight:600;opacity:.8}
+.bbar .head{position:absolute;top:-16px;height:14px;width:6px;background:var(--flow)}
+.bbar .head.b{top:auto;bottom:-16px}
+.bbar .head:not(.b):before{content:"";position:absolute;top:-8px;left:-6px;border:9px solid transparent;border-top-color:var(--flow)}
+.btimes{position:relative;height:20px;margin-top:20px;margin-left:122px;font-size:14px;font-weight:600;color:var(--mute)}
+.btimes span{position:absolute;transform:translateX(-50%)}
+.btimes span:first-child{transform:none}.btimes span:last-child{transform:translateX(-100%)}
+.btimes b{color:var(--flow)}
+</style></head><body>
+<h1>Point 7 · "Before you start" on the Brew page</h1>
+<p class="lede">Before a brew starts, three lines sit above the timer: the <b>brewing method</b>, the <b>main gear</b> and the <b>beans</b>. Each has a Change button. Once you tap Start brew they fold into the coloured header, so the timer gets the space back.</p>
+<div class="row">
+
+  <!-- Phone: before start -->
+  <div>
+    <div class="cap">Phone · before Start brew</div>
+    <div class="dev" style="width:390px;height:844px">
+      <div class="band">
+        <div style="flex:1;min-width:0"><div class="lot">CW-004 · Filter · 15 g → 250 ml · 1:16.7 · 92 °C</div><div class="t">Orea V4 Apex + Sibarist 5-Pour</div></div>
+        <span class="chip">⟳</span>
+      </div>
+      <section class="bys">
+        <div class="hd"><b>Before you start</b><span>Tap Change to swap</span></div>
+        <div class="line"><span class="k">Method</span><div style="min-width:0"><div class="v"><i class="sq" style="background:#2747D6"></i>Filter</div><div class="s">5 pours · 2:30</div></div><span class="go">Change</span></div>
+        <div class="line"><span class="k">Gear</span><div style="min-width:0"><div class="v">Orea V4 Zero-Bypass Rig</div><div class="s">Orea V4 Apex · Fellow Ode Gen 2 · Sibarist FAST</div></div><span class="go">Change</span></div>
+        <div class="line"><span class="k">Beans</span><div style="min-width:0"><div class="v">Yirgacheffe Gedeb Chelchele</div><div class="s"><i class="dot"></i>27 d off roast · peak window</div></div><span class="go">Change</span></div>
+      </section>
+      <section class="step">
+        <div class="k">Step 1 of 5 · ready</div>
+        <div class="nm">Bloom &amp; gentle swirl</div>
+        <div class="cnt"><div class="big num">0:45</div><div class="side"><div class="num">/ 0:45</div><div>Pour to 50 ml</div></div></div>
+      </section>
+      <div class="stats"><div><div class="k">Total</div><div class="v num">0:00<small>/ 2:30</small></div></div><div style="color:var(--flow)"><div class="k" style="color:var(--flow)">Flow · aim</div><div class="v num">1.1<small style="color:var(--flow)">g/s</small></div></div></div>
+      <div class="tl"><div class="bar"><i style="width:30%"></i><i style="width:20%"></i><i style="width:16.7%"></i><i style="width:13.3%"></i><i style="width:20%"></i></div><div class="times"><span>0:00</span><span>0:45</span><span>1:15</span><span>1:40</span><span>2:00</span><span>2:30</span></div></div>
+      <ol>
+        <li><span style="color:var(--mute)">00</span><span style="text-decoration:underline;font-weight:600">Brew prep</span><span class="d num">15.0 g</span><span class="g">#5.1</span></li>
+        <li><span>01</span><span>Bloom &amp; swirl</span><span class="d num">0:45</span><span class="g">50 ml</span></li>
+        <li><span>02</span><span>Centre-to-edge</span><span class="d num">0:30</span><span class="g">100 ml</span></li>
+        <li><span>03</span><span>Pulse pour</span><span class="d num">0:25</span><span class="g">150 ml</span></li>
+        <li><span>04</span><span>Pulse pour</span><span class="d num">0:20</span><span class="g">200 ml</span></li>
+        <li><span>05</span><span>Final pour</span><span class="d num">0:30</span><span class="g">250 ml</span></li>
+      </ol>
+      <div class="ctl"><span class="btn">Prep</span><span class="btn" style="grid-column:span 2">Edit steps</span><span class="btn p">▶&nbsp; Start brew</span></div>
+      <div class="tabs"><span class="on">Brew</span><span>Recipes</span><span>Kopi</span><span>Beans</span><span>More</span></div>
+    </div>
+  </div>
+
+  <!-- Phone: running -->
+  <div>
+    <div class="cap">Phone · after Start brew (folds into the header)</div>
+    <div class="dev" style="width:390px;height:844px">
+      <div class="band" style="padding-bottom:9px">
+        <div style="flex:1;min-width:0"><div class="lot">CW-004 · Filter · 15 g → 250 ml · 92 °C</div><div class="t">Orea V4 Apex + Sibarist 5-Pour</div>
+          <div style="font-size:12px;margin-top:4px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Orea V4 Rig · Gedeb Chelchele · 27 d</div></div>
+        <span class="chip">⟳</span>
+      </div>
+      <section class="step">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start"><div><div class="k">Step 2 of 5 · time left</div><div class="nm">Centre-to-edge spiral</div></div><span class="go" style="font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--ink);height:36px;padding:0 9px;display:flex;align-items:center">Dial-in ⓘ</span></div>
+        <div class="cnt"><div class="big num">0:23</div><div class="side"><div class="num">/ 0:30</div><div>Pour to 100 ml</div></div></div>
+      </section>
+      <div class="stats"><div><div class="k">Total</div><div class="v num">0:52<small>/ 2:30</small></div></div><div style="color:var(--flow)"><div class="k" style="color:var(--flow)">Flow · aim</div><div class="v num">1.7<small style="color:var(--flow)">g/s</small></div></div></div>
+      <div class="tl"><div class="bar"><i class="d" style="width:30%"></i><i style="width:20%;background:linear-gradient(90deg,#2747D6 25%,transparent 25%)"></i><i style="width:16.7%"></i><i style="width:13.3%"></i><i style="width:20%"></i></div><div class="times"><span>0:00</span><span>0:45</span><span>1:15</span><span>1:40</span><span>2:00</span><span>2:30</span></div></div>
+      <ol>
+        <li><span style="color:var(--mute)">00</span><span style="text-decoration:underline;font-weight:600">Brew prep ✓</span><span class="d num">15.0 g</span><span class="g">#5.1</span></li>
+        <li style="color:var(--mute)"><span>01</span><span style="text-decoration:line-through">Bloom &amp; swirl</span><span class="d num">0:47</span><span class="g">50 ml</span></li>
+        <li class="now"><span>02</span><span>Centre-to-edge</span><span class="d num">0:30</span><span class="g">100 ml</span></li>
+        <li><span>03</span><span>Pulse pour</span><span class="d num">0:25</span><span class="g">150 ml</span></li>
+        <li><span>04</span><span>Pulse pour</span><span class="d num">0:20</span><span class="g">200 ml</span></li>
+        <li><span>05</span><span>Final pour</span><span class="d num">0:30</span><span class="g">250 ml</span></li>
+      </ol>
+      <div class="ctl" style="grid-template-columns:repeat(4,1fr)"><span class="btn">Pause</span><span class="btn">+5 s</span><span class="btn">Next</span><span class="btn">↺</span><span class="btn p">✓&nbsp; Finish &amp; taste</span></div>
+      <div class="tabs"><span class="on">Brew</span><span>Recipes</span><span>Kopi</span><span>Beans</span><span>More</span></div>
+    </div>
+  </div>
+
+  <!-- Tablet: before start -->
+  <div>
+    <div class="cap">Tablet sideways · before Start brew</div>
+    <div class="dev tab">
+      <aside class="rail">
+        <div class="mk">CoffeeWorks</div>
+        <a class="on">Brew <span style="font-size:11px;opacity:.7">ready</span></a><a>Recipes</a><a>Drink Lab</a><a>Kopi</a><a>Beans</a><a>Gear</a><a>Water</a><a>History</a><a>Settings</a>
+        <div class="h k">Daily drivers</div>
+        <div class="dr"><i style="width:14px;height:14px;background:#2747D6"></i>Filter<em>CW-004</em></div>
+        <div class="dr"><i style="width:14px;height:14px;background:#D62828"></i>Espresso<em>CW-001</em></div>
+        <div class="dr"><i style="width:14px;height:14px;background:#5D6B2F"></i>Lever<em>CW-002</em></div>
+        <div class="dr"><i style="width:14px;height:14px;background:#E9B523"></i>Moka<em>CW-003</em></div>
+        <div class="dr"><i style="width:14px;height:14px;background:#1F7A8C"></i>Immersion<em>CW-006</em></div>
+        <div class="dr"><i style="width:14px;height:14px;background:#1F7A55"></i>Kopi<em>CW-007</em></div>
+      </aside>
+      <div class="tm">
+        <div class="tband"><div><div class="lot">CW-004 · Filter · 15.0 g → 250 ml · 1:16.7 · 92 °C</div><div class="t">Orea V4 Apex + Sibarist Negotiated 5-Pour ▾</div></div></div>
+        <div class="tbys">
+          <div class="cell"><span class="k">Brewing method</span><span class="v"><i class="sq" style="background:#2747D6"></i>Filter</span><span class="s">5 pours · 2:30 · daily driver</span><span class="go">Change</span></div>
+          <div class="cell"><span class="k">Main gear</span><span class="v">Orea V4 Zero-Bypass Rig</span><span class="s">Orea V4 Apex · Fellow Ode Gen 2 · Sibarist FAST</span><span class="go">Change</span></div>
+          <div class="cell"><span class="k">Beans</span><span class="v">Yirgacheffe Gedeb Chelchele</span><span class="s"><i class="dot"></i>27 d off roast · peak window</span><span class="go">Change</span></div>
+        </div>
+        <div class="tclock">
+          <div class="l"><div class="k">Step 1 of 5 · ready</div><div style="font-size:21px;font-weight:700;margin-top:4px">Bloom &amp; gentle swirl</div><div class="big num">0:45<small>of 0:45</small></div><div style="font-size:19px;font-weight:600">Pour to 50 ml</div></div>
+          <div class="sidep"><div><span class="k">Total time</span><span class="v num">0:00 <small style="font-size:14px;color:var(--mute)">/ 2:30</small></span></div><div style="color:var(--flow)"><span class="k" style="color:var(--flow)">Flow · aim</span><span class="v num">1.1 <small style="font-size:14px">g/s</small></span></div><div><span class="k">Next</span><span class="v" style="font-size:24px">Centre-to-edge</span></div></div>
+        </div>
+        <div class="btl">
+          <div class="capr"><span>Timeline · planned · <a>Edit steps</a></span><span>2:30 total · each tick 5 s</span></div>
+          <div class="bwrap">
+          <div class="bprep"><span class="n">00 Prep</span><span class="d num">15.0 g</span><span class="g">Brew prep</span></div>
+          <div class="bbar">
+            <div class="sg" style="width:30%">Bloom<small>0:45</small><em>to 50 ml</em></div>
+            <div class="sg" style="width:20%">Centre<small>0:30</small><em>to 100 ml</em></div>
+            <div class="sg" style="width:16.7%">Pulse<small>0:25</small><em>to 150</em></div>
+            <div class="sg" style="width:13.3%">Pulse<small>0:20</small><em>to 200</em></div>
+            <div class="sg" style="width:20%">Final<small>0:30</small><em>to 250 ml</em></div>
+          </div>
+          </div>
+          <div class="btimes"><span style="left:0">0:00</span><span style="left:30%">0:45</span><span style="left:50%">1:15</span><span style="left:66.7%">1:40</span><span style="left:80%">2:00</span><span style="left:100%">2:30</span></div>
+        </div>
+        <div class="tfoot"><span class="btn">Prep</span><span class="btn">Edit steps</span><span class="btn p">▶&nbsp; Start brew</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div style="margin-top:22px">
+  <div class="cap">Tablet sideways · the same timeline mid-brew (step 2 of 5, 0:52 in): it follows the live brew time</div>
+  <div class="dev" style="width:982px">
+    <div class="btl" style="border-bottom:0;padding-bottom:12px">
+      <div class="capr"><span>Timeline · <a>Edit steps</a></span><span><b style="color:var(--flow)">0:52</b> of 2:30</span></div>
+      <div class="bwrap">
+      <div class="bprep"><span class="n">00 Prep ✓</span><span class="d num">15.0 g</span><span class="g">Brew prep</span></div>
+      <div class="bbar">
+        <div class="sg d" style="width:30%">Bloom ✓<small>0:47</small><em>plan 0:45</em></div>
+        <div class="sg n" style="width:20%"><i class="fill" style="width:17%"></i><span style="position:relative">Centre · now</span><small style="position:relative">0:25 left</small><em style="position:relative">to 100 ml</em></div>
+        <div class="sg" style="width:16.7%">Pulse<small>0:25</small><em>to 150</em></div>
+        <div class="sg" style="width:13.3%">Pulse<small>0:20</small><em>to 200</em></div>
+        <div class="sg" style="width:20%">Final<small>0:30</small><em>to 250 ml</em></div>
+        <div class="head" style="left:calc(33.4% - 3px)"></div><div class="head b" style="left:calc(33.4% - 3px)"></div>
+      </div>
+      </div>
+      <div class="btimes"><span style="left:0">0:00</span><span style="left:30%">0:45</span><span style="left:50%">1:15</span><span style="left:66.7%">1:40</span><span style="left:80%">2:00</span><span style="left:100%">2:30</span></div>
+    </div>
+  </div>
+</div>
+</body></html>

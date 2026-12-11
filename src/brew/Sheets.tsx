@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { Check, Minus, Plus } from 'lucide-react';
 import { BrewModel, beanAgeDays } from './model';
-import { Btn, Caps, Sheet } from './ui';
+import { Btn, Caps, Sheet, TapToType } from './ui';
 import { useCoffee } from '../context/CoffeeContext';
-import { shiftGrind, grindShort } from './steps';
+import { shiftGrind, grindShort, parseGrind } from './steps';
 import { MODES, ALL_MODES, lotFor } from './modes';
 import { Recipe } from '../types/coffee';
 import * as F from '../settings/format';
@@ -55,7 +55,13 @@ export const ChangeSheet: React.FC<{ m: BrewModel; side: boolean; onClose: () =>
         <div className="grid grid-cols-[64px_1fr_64px] border border-ink h-[76px]">
           <button type="button" onClick={() => setGrind(shiftGrind(grind, -1)!)} className="flex items-center justify-center" aria-label="Finer"><Minus className="w-6 h-6" strokeWidth={2.5} /></button>
           <div className={`border-x border-ink flex flex-col items-center justify-center num font-extrabold text-[42px] leading-none ${grind !== m.setup.grind ? m.mode.text : ''}`}>
-            {grindShort(grind)}
+            <TapToType label="Grind" value={grindShort(grind)} onCommit={(t) => {
+              const v = t.trim().replace(/^#/, '');
+              const g = parseGrind(grind);
+              if (!v) return false;
+              if (g && /^\d+(\.\d+)?$/.test(v)) setGrind(`${g.prefix}${v}${g.suffix}`); else setGrind(t.trim());
+              return true;
+            }} />
             {grind !== m.setup.grind && <s className="text-[13px] text-mute font-semibold mt-1" style={{ fontStretch: '100%' }}>{grindShort(m.setup.grind)}</s>}
           </div>
           <button type="button" onClick={() => setGrind(shiftGrind(grind, 1)!)} className="flex items-center justify-center" aria-label="Coarser"><Plus className="w-6 h-6" strokeWidth={2.5} /></button>
@@ -119,6 +125,35 @@ export const RecipePicker: React.FC<{ m: BrewModel; side: boolean; onPick: (r: R
           </section>
         );
       })}
+    </Sheet>
+  );
+};
+
+/** Choose which Gear rig this brew uses; tools follow the rig live. */
+export const RigSheet: React.FC<{ m: BrewModel; side: boolean; onClose: () => void; onOpenGear: () => void }> = ({ m, side, onClose, onOpenGear }) => {
+  const { gearProfiles } = useCoffee();
+  const cat = m.method?.parent ?? m.recipe.category;
+  const list = [...gearProfiles].sort((a, b) => Number(b.category === cat) - Number(a.category === cat));
+  return (
+    <Sheet side={side} title="Choose gear" sub={`Rigs for ${MODES[cat].label} first. Tools in prep follow the rig you pick.`} onClose={onClose}
+      footer={<Btn className="flex-1" onClick={onOpenGear}>Edit tools in Gear</Btn>}>
+      <div role="radiogroup" aria-label="Rig">
+        {list.map((g) => {
+          const on = g.id === m.gear?.id;
+          return (
+            <button key={g.id} type="button" role="radio" aria-checked={on} onClick={() => { m.setSetup((s) => ({ ...s, gearId: g.id })); onClose(); }}
+              className="w-full grid grid-cols-[22px_1fr_auto] gap-3 items-center py-2.5 border-b border-rule text-left min-h-[56px]">
+              <i className={`w-[18px] h-[18px] border-[1.5px] border-ink rounded-full ${on ? 'bg-[radial-gradient(circle,rgb(var(--ink))_0_4.5px,transparent_5.5px)]' : ''}`} />
+              <span className="min-w-0">
+                <b className="block text-[14.5px] truncate">{g.name}</b>
+                <small className="block text-[12px] text-mute truncate">{[g.dripperModel || g.machineModel, g.grinderModel?.split('(')[0].trim()].filter(Boolean).join(' · ')}</small>
+              </span>
+              <span className="flex items-center gap-1.5 text-[11px] text-mute"><i className={`w-3 h-3 ${MODES[g.category]?.bg ?? 'bg-mode-other'}`} />{MODES[g.category]?.label ?? 'Other'}</span>
+            </button>
+          );
+        })}
+        {list.length === 0 && <p className="text-[14px] text-mute">No rigs yet. Add one in Gear.</p>}
+      </div>
     </Sheet>
   );
 };
