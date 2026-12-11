@@ -11,7 +11,7 @@ export type Tab = 'brew' | 'recipes' | 'drinks' | 'kopi' | 'beans' | 'gear' | 'w
 interface Props {
   tab: Tab;
   onTab: (t: Tab) => void;
-  /** Daily driver tapped: load that discipline's default recipe and go to Brew. */
+  /** Brewing method tapped: load that method's main recipe and go to Brew. */
   onDriver: (c: CoffeeCategory) => void;
   brewState: 'ready' | 'running' | 'tasting';
   children: React.ReactNode;
@@ -57,7 +57,7 @@ function useActiveDriver(): CoffeeCategory | undefined {
   return selectedRecipeForBrew?.category;
 }
 
-/* Full layout: left rail with sections and daily drivers */
+/* Full layout: left rail with sections and brewing methods */
 const Rail: React.FC<Props> = ({ tab, onTab, onDriver, brewState }) => {
   const counts = useCounts();
   const active = useActiveDriver();
@@ -86,7 +86,7 @@ const Rail: React.FC<Props> = ({ tab, onTab, onDriver, brewState }) => {
           );
         })}
       </nav>
-      <div className="label-caps px-5 pt-4 pb-2 !text-[10.5px]">Daily drivers</div>
+      <div className="label-caps px-5 pt-4 pb-2 !text-[10.5px]">Brewing methods</div>
       {drivers.map((c) => (
         <button
           key={c}
@@ -168,7 +168,7 @@ const BottomTabs: React.FC<{ tab: Tab; onTab: (t: Tab) => void; onMore: () => vo
   );
 };
 
-/* Sheet listing every section plus the daily drivers */
+/* Sheet listing every section plus the brewing methods */
 const MenuSheet: React.FC<Props & { onClose: () => void }> = ({ tab, onTab, onDriver, onClose }) => {
   const counts = useCounts();
   const drivers = useDrivers();
@@ -193,7 +193,7 @@ const MenuSheet: React.FC<Props & { onClose: () => void }> = ({ tab, onTab, onDr
             </button>
           ))}
         </div>
-        <div className="label-caps px-5 pt-4 pb-2">Daily drivers</div>
+        <div className="label-caps px-5 pt-4 pb-2">Brewing methods</div>
         <div className="grid grid-cols-3 sm:grid-cols-6 border-t border-rule">
           {drivers.map((c) => (
             <button key={c} onClick={() => { onDriver(c); onClose(); }} className="min-h-[56px] flex flex-col items-center justify-center gap-1.5 text-[12px] font-bold border-b border-r border-rule">

@@ -132,7 +132,7 @@ export const RecipeVault: React.FC<Props> = ({ onLaunchBrew, onOpenSetup, onOpen
       )}
 
       {/* Recipe Create/Edit Modal */}
-      <RecipeModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} recipeToEdit={recipeToEdit} />
+      <RecipeModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} recipeToEdit={recipeToEdit} onOpenGear={onOpenGear ? (c) => { setIsModalOpen(false); onOpenGear(c); } : undefined} />
       {methodsOpen && <BrewMethodsSheet onClose={() => setMethodsOpen(false)} onOpenGear={onOpenGear ? (c) => { setMethodsOpen(false); onOpenGear(c); } : undefined} />}
     </div>
   );

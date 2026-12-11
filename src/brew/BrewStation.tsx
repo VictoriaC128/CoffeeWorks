@@ -2,7 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useCoffee } from '../context/CoffeeContext';
 import { useLayout } from '../shell/LayoutContext';
 import { onBack } from '../platform/native';
-import { BrewModel, BrewSetup, choicesFromPrep, mergePrep, rigFor, scaleSteps, setupFrom } from './model';
+import { BrewModel, BrewSetup, ChangeSection, choicesFromPrep, mergePrep, rigFor, scaleSteps, setupFrom } from './model';
+import * as F from '../settings/format';
 import { lotFor, methodLabel, modeFor } from './modes';
 import { defaultPrep, stepsFor } from './steps';
 import { useBrewTimer, StepTime } from './useBrewTimer';
@@ -43,7 +44,12 @@ export const BrewStation: React.FC<{ visible: boolean; onState: (s: BrewState) =
   const method = customMethods.find((x) => x.id === recipe?.methodId);
   const [setup, setSetupState] = useState<BrewSetup | null>(() => (recipe ? setupFrom(recipe, rigFor(recipe, gearProfiles, method)) : null));
   const [resetToken, setResetToken] = useState(0);
-  useEffect(() => { if (recipe) setSetupState(setupFrom(recipe, rigFor(recipe, gearProfiles, method))); }, [recipe?.id, resetToken]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A rig picked together with a method switch (Change brew / Switch brewing method)
+  const pendingGear = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (recipe) setSetupState(setupFrom(recipe, rigFor(recipe, gearProfiles, method, pendingGear.current)));
+    pendingGear.current = undefined;
+  }, [recipe?.id, resetToken]); // eslint-disable-line react-hooks/exhaustive-deps
   const setSetup = useCallback((fn: (s: BrewSetup) => BrewSetup) => setSetupState((s) => (s ? fn(s) : s)), []);
   const gear = recipe ? rigFor(recipe, gearProfiles, method, setup?.gearId) : undefined;
 
@@ -57,6 +63,8 @@ export const BrewStation: React.FC<{ visible: boolean; onState: (s: BrewState) =
 
   const [phase, setPhase] = useState<Phase>('brew');
   const [overlay, setOverlay] = useState<null | 'change' | 'picker' | 'rig'>(null);
+  const [section, setSection] = useState<ChangeSection | undefined>(undefined);
+  const [confirmSwitch, setConfirmSwitch] = useState<null | { r: Recipe; gearId?: string }>(null);
   const [restartAsk, setRestartAsk] = useState(false);
   const [finished, setFinished] = useState<{ stepTimes: StepTime[]; totalSec: number } | null>(null);
   const [pendingSteps, setPendingSteps] = useState<BrewStep[] | null>(null);
@@ -66,6 +74,15 @@ export const BrewStation: React.FC<{ visible: boolean; onState: (s: BrewState) =
   const timer = useBrewTimer(steps);
 
   const history = useMemo(() => (recipe ? sessions.filter((s) => s.recipeId === recipe.id) : []), [sessions, recipe]);
+
+  // A different recipe ends whatever brew was in progress (switches are confirmed before this)
+  const firstRecipe = useRef(true);
+  useEffect(() => {
+    if (firstRecipe.current) { firstRecipe.current = false; return; }
+    timer.reset();
+    setFinished(null);
+    setPhase('brew');
+  }, [recipe?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- Restart ----
   const doRestart = useCallback(() => { timer.reset(); setRestartAsk(false); }, [timer]);
@@ -182,7 +199,8 @@ export const BrewStation: React.FC<{ visible: boolean; onState: (s: BrewState) =
     timer,
     history,
     brewNumber: history.length + 1,
-    open: (v) => (v === 'change' || v === 'picker' || v === 'rig' ? setOverlay(v) : setPhase(v)),
+    open: (v, sec) => { if (v === 'change' || v === 'picker' || v === 'rig') { setSection(sec); setOverlay(v); } else setPhase(v); },
+    switchTo: (r, gearId) => (timer.started || phase === 'taste' ? setConfirmSwitch({ r, gearId }) : doSwitch(r, gearId)),
     askRestart: () => setRestartAsk(true),
     voice: { on: voiceOn, busy: voiceBusy, toggle: () => void toggleVoice() },
     finish: () => {
@@ -193,6 +211,12 @@ export const BrewStation: React.FC<{ visible: boolean; onState: (s: BrewState) =
   };
 
   live.current = { timer, restartAsk, finish: m.finish, doRestart };
+
+  function doSwitch(r: Recipe, gearId?: string) {
+    if (r.id === recipe!.id) { if (gearId) setSetup((s) => ({ ...s, gearId })); return; }
+    pendingGear.current = gearId;
+    setSelectedRecipeForBrew(r);
+  }
 
   const saveSteps = (list: BrewStep[], target: SaveTarget) => {
     if (target === 'once') setSetup((s) => ({ ...s, stepsOverride: list }));
@@ -260,8 +284,14 @@ export const BrewStation: React.FC<{ visible: boolean; onState: (s: BrewState) =
         </Sheet>
       )}
       {heard && <div role="status" className="fixed left-1/2 -translate-x-1/2 top-[calc(var(--safe-top)+12px)] z-50 bg-ink text-paper px-4 py-2.5 text-[14px] font-semibold max-w-[92vw] text-center">{heard}</div>}
-      {overlay === 'change' && <ChangeSheet m={m} side={side} onClose={() => setOverlay(null)} />}
-      {overlay === 'picker' && <RecipePicker m={m} side={side} onPick={(r) => setSelectedRecipeForBrew(r)} onClose={() => setOverlay(null)} />}
+      {overlay === 'change' && <ChangeSheet key={recipe.id} m={m} side={side} section={section} onClose={() => setOverlay(null)} onOpenGear={() => { setOverlay(null); onOpenGear(m.method?.parent ?? recipe.category); }} />}
+      {overlay === 'picker' && <RecipePicker m={m} side={side} onPick={(r, g) => m.switchTo(r, g)} onClose={() => setOverlay(null)} />}
+      {confirmSwitch && (
+        <Sheet side={false} title="A brew is in progress" sub={`${m.methodName} · ${F.clock(timer.elapsedSec)}${phase === 'taste' ? ' · waiting to be tasted' : ''}`} onClose={() => setConfirmSwitch(null)}
+          footer={<><Btn className="flex-1" onClick={() => setConfirmSwitch(null)}>Keep brewing</Btn><Btn variant="primary" className="flex-1" onClick={() => { doSwitch(confirmSwitch.r, confirmSwitch.gearId); setConfirmSwitch(null); }}>Switch</Btn></>}>
+          <p className="text-[14.5px] leading-snug">Switch to <b>{confirmSwitch.r.title}</b>? The current brew ends without saving.</p>
+        </Sheet>
+      )}
     </div>
   );
 };

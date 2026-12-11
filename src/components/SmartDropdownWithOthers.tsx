@@ -157,6 +157,11 @@ export const SmartDropdownWithOthers: React.FC<Props> = ({
                 </option>
               )}
 
+              {/* The saved value, when it isn't in the list (e.g. typed in earlier or from older data), so it shows instead of N/A */}
+              {value && !isPresetValue && !isCustomValue && !isNA && (
+                <option value={value}>{value}</option>
+              )}
+
               {/* User's Previously Saved Custom Values */}
               {savedCustoms.length > 0 && (
                 <optgroup label="Your own labels">

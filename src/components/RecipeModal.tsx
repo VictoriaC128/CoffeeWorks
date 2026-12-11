@@ -7,6 +7,7 @@ import { Btn, Sheet } from '../brew/ui';
 import { MODES } from '../brew/modes';
 import { MethodEditor } from './BrewMethods';
 import { isNameTaken, nextFreeName } from '../brew/names';
+import { defaultPrep } from '../brew/steps';
 import {
   ESPRESSO_MACHINE_OPTIONS,
   ESPRESSO_BASKET_OPTIONS,
@@ -27,9 +28,11 @@ interface Props {
   isOpen: boolean;
   onClose: () => void;
   recipeToEdit?: Recipe | null;
+  /** Open Gear at a method's tools */
+  onOpenGear?: (c: CoffeeCategory) => void;
 }
 
-export const RecipeModal: React.FC<Props> = ({ isOpen, onClose, recipeToEdit }) => {
+export const RecipeModal: React.FC<Props> = ({ isOpen, onClose, recipeToEdit, onOpenGear }) => {
   const {
     beans,
     waterProfiles,
@@ -234,6 +237,11 @@ export const RecipeModal: React.FC<Props> = ({ isOpen, onClose, recipeToEdit }) 
   // Names are unique. Updating a recipe in place may keep its own name; a new recipe or revision may not.
   const nameExceptId = recipeToEdit && !saveAsNewRevision ? recipeToEdit.id : undefined;
   const nameTaken = title.trim() !== '' && isNameTaken(title, recipes, nameExceptId);
+  const rigCategory: CoffeeCategory = customMethods.find(x => x.id === methodId)?.parent ?? category;
+  const autoRig = gearProfiles.find(g => g.category === rigCategory);
+  const rig = gearProfiles.find(g => g.id === gearId) ?? autoRig;
+  const rigTools = defaultPrep({ category: rigCategory, grindSetting: grindSetting || '' } as Recipe, rig)
+    .filter(p => !['RDT spray', 'Rinse + preheat', 'Tare + timer', 'Lock in', 'Fill boiler', 'Flame', 'Assemble'].includes(p.name) && p.tool && !/^(Portafilter|Machine|Dripper|Filter paper|Grinder|Brewer|Scale|Tamper)$/.test(p.tool));
 
   if (!isOpen) return null;
 
@@ -293,9 +301,10 @@ export const RecipeModal: React.FC<Props> = ({ isOpen, onClose, recipeToEdit }) 
         ? Number(((yieldGrams * targetTdsPercent) / (doseGrams || 1)).toFixed(2))
         : undefined,
       pourStages: category === 'filter' || category === 'immersion' ? pourStages : undefined,
-      basketSpec,
-      portafilter: (category === 'espresso' || category === 'manual_lever') && portafilter !== 'N/A' ? portafilter : undefined,
-      showerScreen: (category === 'espresso' || category === 'manual_lever') && showerScreen !== 'N/A' ? showerScreen : undefined,
+      // Tools live in Gear now; recipes no longer keep their own copies
+      basketSpec: undefined,
+      portafilter: undefined,
+      showerScreen: undefined,
       isDefault,
       notes: `${notes} ${machineModel && machineModel !== 'N/A' ? `[Machine: ${machineModel}]` : ''} ${grinderModel && grinderModel !== 'N/A' ? `[Grinder: ${grinderModel}]` : ''} ${
         portafilter && portafilter !== 'N/A' ? `[Portafilter: ${portafilter}]` : ''
@@ -333,8 +342,9 @@ export const RecipeModal: React.FC<Props> = ({ isOpen, onClose, recipeToEdit }) 
     });
 
     if (recipeToEdit) {
-      updateRecipe(recipeToEdit.id, recipeData, saveAsNewRevision);
-      if (isDefault) setDefaultRecipeForCategory(category, recipeToEdit.id);
+      const saved = updateRecipe(recipeToEdit.id, recipeData, saveAsNewRevision);
+      // A revision is a new recipe: point the method at it, not at the old version
+      if (isDefault) setDefaultRecipeForCategory(category, saveAsNewRevision && saved ? saved.id : recipeToEdit.id);
     } else {
       const created = addRecipe(recipeData);
       if (isDefault) setDefaultRecipeForCategory(category, created.id);
@@ -444,7 +454,7 @@ export const RecipeModal: React.FC<Props> = ({ isOpen, onClose, recipeToEdit }) 
           </div>
         </div>
 
-        {/* Title & daily driver */}
+        {/* Title & main recipe */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-4 gap-y-3 items-end pt-5">
           <div className="sm:col-span-2">
             <label htmlFor="recipe-title" className="label-caps block mb-1.5">Recipe title</label>
@@ -467,15 +477,6 @@ export const RecipeModal: React.FC<Props> = ({ isOpen, onClose, recipeToEdit }) 
               </div>
             )}
           </div>
-          <label className="block sm:col-span-3">
-            <span className="label-caps block mb-1.5">Rig · from your Gear</span>
-            <select value={gearId} onChange={e => setGearId(e.target.value)} className={fieldCls}>
-              <option value="">First {MODES[customMethods.find(x => x.id === methodId)?.parent ?? category].label} rig in Gear</option>
-              {[...gearProfiles].sort((a, b) => Number(b.category === category) - Number(a.category === category)).map(g => (
-                <option key={g.id} value={g.id}>{g.name}</option>
-              ))}
-            </select>
-          </label>
 
           <label className="flex items-center gap-3 min-h-[48px] px-3 border border-ink text-[14px] font-bold">
             <input
@@ -485,200 +486,53 @@ export const RecipeModal: React.FC<Props> = ({ isOpen, onClose, recipeToEdit }) 
               className={checkCls}
             />
             <Star className={`w-4 h-4 shrink-0 ${isDefault ? 'fill-current' : 'text-mute'}`} aria-hidden />
-            <span>Daily driver for {MODES[category].label}</span>
+            <span>Main recipe for {MODES[category].label}</span>
           </label>
         </div>
 
-        {/* Core hardware & water */}
+        {/* Rig (tools live in Gear) & water */}
         {section('Rig & water',
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-3 gap-y-4">
-            {category === 'espresso' && (
-              <SmartDropdownWithOthers
-                label="Espresso Machine:"
-                value={machineModel}
-                onChange={setMachineModel}
-                options={ESPRESSO_MACHINE_OPTIONS}
-                customVariableGroup="machines"
-              />
-            )}
-
-            {category === 'filter' && (
-              <SmartDropdownWithOthers
-                label="Filter Dripper:"
-                value={dripperModel}
-                onChange={setDripperModel}
-                options={FILTER_DRIPPER_OPTIONS}
-                customVariableGroup="drippers"
-              />
-            )}
-
-            {(category === 'manual_lever' || category === 'moka_stovetop' || category === 'singaporean_kopi' || category === 'immersion') && (
-              <SmartDropdownWithOthers
-                label="Vessel / Machine Model:"
-                value={machineModel}
-                onChange={setMachineModel}
-                options={[
-                  { label: 'Flair 58+ Heated Chamber Lever', value: 'Flair 58+' },
-                  { label: 'Cafelat Robot Dual Lever', value: 'Cafelat Robot' },
-                  { label: 'Odyssey Espresso Argos Hybrid', value: 'Odyssey Argos' },
-                  { label: 'Wacaco Picopresso Handheld', value: 'Wacaco Picopresso' },
-                  { label: '9Barista Twin Boiler Stovetop', value: '9Barista Stovetop' },
-                  { label: 'Bialetti Brikka Crema Valve', value: 'Bialetti Brikka' },
-                  { label: 'Classic Bialetti Moka Express', value: 'Bialetti Moka Express' },
-                  { label: 'Long-Spout Kettle + Flannel Cloth Sock', value: 'Cloth Sock Pull' },
-                  { label: 'AeroPress Clear + Flow Control Cap', value: 'AeroPress Clear' },
-                  { label: 'AeroPress Inverted World Champion', value: 'AeroPress Inverted' },
-                ]}
-                customVariableGroup="machines"
-              />
-            )}
-
-            <SmartDropdownWithOthers
-              label="Grinder & Burrs:"
-              value={grinderModel}
-              onChange={setGrinderModel}
-              options={GRINDER_OPTIONS}
-              customVariableGroup="grinders"
-            />
-
-            <SmartDropdownWithOthers
-              label="Water Source & TDS:"
-              value={waterProfileId}
-              onChange={setWaterProfileId}
-              options={waterProfiles.map(w => ({
-                label: `${w.name} (${w.tdsPpm} ppm)`,
-                value: w.id,
-                group: w.countryRegion,
-              }))}
-              customVariableGroup="waters"
-            />
+          <div className="flex flex-col gap-4">
+            <label className="block">
+              <span className="label-caps block mb-1.5">Rig · from your Gear</span>
+              <select value={gearId} onChange={e => setGearId(e.target.value)} className={fieldCls}>
+                <option value="">First {MODES[rigCategory].label} rig in Gear{autoRig ? ` (${autoRig.name})` : ''}</option>
+                {[...gearProfiles].sort((a, b) => Number(b.category === rigCategory) - Number(a.category === rigCategory)).map(g => (
+                  <option key={g.id} value={g.id}>{g.name}</option>
+                ))}
+              </select>
+            </label>
+            <div className="border border-ink">
+              <div className="flex items-center justify-between gap-3 px-3 py-2 border-b border-rule">
+                <span className="text-[13px] font-bold">Tools from {rig ? rig.name : 'your Gear'}</span>
+                {onOpenGear && (
+                  <button type="button" onClick={() => onOpenGear(rigCategory)} className="min-h-[44px] px-3 border border-ink text-[13px] font-bold">Edit in Gear</button>
+                )}
+              </div>
+              {rigTools.length ? (
+                <dl className="grid grid-cols-[110px_1fr] text-[13.5px]">
+                  {rigTools.map(t => (
+                    <React.Fragment key={t.id}>
+                      <dt className="px-3 py-1.5 border-b border-rule text-mute font-semibold">{t.name}</dt>
+                      <dd className="px-3 py-1.5 border-b border-rule font-semibold">{t.tool}</dd>
+                    </React.Fragment>
+                  ))}
+                </dl>
+              ) : (
+                <p className="px-3 py-2.5 text-[13.5px] text-mute">No rig for this method yet. Add one in Gear and its tools show here.</p>
+              )}
+              <p className="px-3 py-2 text-[12px] text-mute">Tools are kept in Gear, so a change there shows in every recipe that uses this rig.</p>
+            </div>
+            <label className="block">
+              <span className="label-caps block mb-1.5">Water</span>
+              <select value={waterProfileId} onChange={e => setWaterProfileId(e.target.value)} className={fieldCls}>
+                <option value="N/A">No water profile</option>
+                {waterProfiles.map(w => <option key={w.id} value={w.id}>{w.name} · {w.tdsPpm} ppm</option>)}
+              </select>
+            </label>
           </div>
         )}
 
-        {/* METHOD SPECIFIC: Espresso basket & puck preparation */}
-        {isPressure && section('Basket & puck prep',
-          <div className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-3 gap-y-4">
-              <SmartDropdownWithOthers
-                label="Basket Brand / Model:"
-                value={basketBrand}
-                onChange={setBasketBrand}
-                options={ESPRESSO_BASKET_OPTIONS}
-                customVariableGroup="baskets"
-              />
-              <SmartDropdownWithOthers
-                label="Basket Dose Capacity:"
-                value={basketSize}
-                onChange={setBasketSize}
-                options={BASKET_SIZE_OPTIONS}
-                customVariableGroup="basket_sizes"
-              />
-              <SmartDropdownWithOthers
-                label="Basket Diameter:"
-                value={basketDiameter}
-                onChange={setBasketDiameter}
-                options={BASKET_DIAMETER_OPTIONS}
-                customVariableGroup="basket_diameters"
-              />
-            </div>
-
-            <div className="border-y border-rule py-2.5">
-              <div className="label-caps">Tamper fit</div>
-              <div className="text-[14px] font-semibold mt-0.5">{recommendedTamper}</div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-3 gap-y-4">
-              <SmartDropdownWithOthers
-                label="Needle WDT Tool:"
-                value={wdtTool}
-                onChange={setWdtTool}
-                options={WDT_OPTIONS}
-                customVariableGroup="wdt_tools"
-              />
-              <SmartDropdownWithOthers
-                label="Tamper System:"
-                value={tamperTool}
-                onChange={setTamperTool}
-                options={TAMPER_OPTIONS}
-                customVariableGroup="tampers"
-              />
-              <SmartDropdownWithOthers
-                label="Top Puck Screen:"
-                value={puckScreenTool}
-                onChange={setPuckScreenTool}
-                options={PUCK_SCREEN_OPTIONS}
-                customVariableGroup="puck_screens"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-4">
-              <SmartDropdownWithOthers
-                label="Portafilter (Bottomless / Spouted):"
-                value={portafilter}
-                onChange={setPortafilter}
-                options={PORTAFILTER_OPTIONS}
-                customVariableGroup="portafilters"
-              />
-              <SmartDropdownWithOthers
-                label="Shower Screen (Pesado / IKAPE / IMS):"
-                value={showerScreen}
-                onChange={setShowerScreen}
-                options={SHOWER_SCREEN_OPTIONS}
-                customVariableGroup="shower_screens"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 sm:gap-x-4 border-t border-rule">
-              <label className={checkRow}>
-                <input type="checkbox" checked={hasBottomPaper} onChange={e => setHasBottomPaper(e.target.checked)} className={checkCls} />
-                <span>Bottom basket paper disc</span>
-              </label>
-              <label className={checkRow}>
-                <input type="checkbox" checked={hasFlowControl} onChange={e => setHasFlowControl(e.target.checked)} className={checkCls} />
-                <span>Flow control paddle active</span>
-              </label>
-              <label className={checkRow}>
-                <input type="checkbox" checked={hasPreInfusion} onChange={e => setHasPreInfusion(e.target.checked)} className={checkCls} />
-                <span>Low-pressure pre-infusion</span>
-              </label>
-            </div>
-          </div>
-        )}
-
-        {/* METHOD SPECIFIC: Filter paper & tooling */}
-        {category === 'filter' && section('Filter paper & tools',
-          <div className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-4">
-              <SmartDropdownWithOthers
-                label="Filter Paper / Porous Medium:"
-                value={filterPaperType}
-                onChange={setFilterPaperType}
-                options={FILTER_PAPER_OPTIONS}
-                customVariableGroup="papers"
-              />
-              <SmartDropdownWithOthers
-                label="Dispersion & Agitation Tool:"
-                value={dispersionTool}
-                onChange={setDispersionTool}
-                options={DISPERSION_OPTIONS}
-                customVariableGroup="dispersions"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 sm:gap-x-4 border-t border-rule">
-              <label className={checkRow}>
-                <input type="checkbox" checked={usesNegotiator} onChange={e => setUsesNegotiator(e.target.checked)} className={checkCls} />
-                <span>Orea Negotiator (no bypass, pleated wall)</span>
-              </label>
-              <label className={checkRow}>
-                <input type="checkbox" checked={hasImmersionValve} onChange={e => setHasImmersionValve(e.target.checked)} className={checkCls} />
-                <span>Immersion valve (Switch / Pulsar / Clever)</span>
-              </label>
-            </div>
-          </div>
-        )}
-
-        {/* Dose, yield, temp, time, grind */}
         {section('Dose, time & grind',
           <div className="space-y-4">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-3 gap-y-4">

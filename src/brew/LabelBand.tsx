@@ -45,7 +45,7 @@ export const LabelBand: React.FC<{ m: BrewModel; variant: 'full' | 'simple' | 'c
   );
 
   const changeBtn = (what: string) => (
-    <button type="button" onClick={() => m.open('change')} className="shrink-0 h-[18px] px-1.5 border border-current text-[9.5px] font-extrabold uppercase tracking-[0.08em] leading-none" aria-label={`Change ${what}`}>
+    <button type="button" onClick={() => m.open('change', what === 'bean' ? 'bean' : 'grind')} className="shrink-0 h-[18px] px-1.5 border border-current text-[9.5px] font-extrabold uppercase tracking-[0.08em] leading-none" aria-label={`Change ${what}`}>
       Change
     </button>
   );

@@ -15,12 +15,13 @@ import { OnboardingModal } from './components/OnboardingModal';
 import { SettingsPage } from './components/SettingsPage';
 import { Recipe, CoffeeCategory } from './types/coffee';
 import { onBack } from './platform/native';
+import { Btn, Sheet } from './brew/ui';
 
 const MainContent: React.FC = () => {
   const [tab, setTab] = useState<Tab>('brew');
   const [brewState, setBrewState] = useState<BrewState>('ready');
   const [gearFocus, setGearFocus] = useState<CoffeeCategory | undefined>(undefined);
-  const { setSelectedRecipeForBrew, userPreferences, recipes } = useCoffee();
+  const { setSelectedRecipeForBrew, selectedRecipeForBrew, userPreferences, recipes } = useCoffee();
   const [isOnboardingOpen, setIsOnboardingOpen] = useState<boolean>(!userPreferences.hasCompletedOnboarding);
 
   const go = useCallback((t: Tab) => {
@@ -48,13 +49,15 @@ const MainContent: React.FC = () => {
     go('brew');
   };
 
+  const [pendingSwitch, setPendingSwitch] = useState<Recipe | null>(null);
   const handleDriver = (c: CoffeeCategory) => {
-    if (brewState !== 'running') {
-      const id = userPreferences.defaultRecipePerCategory[c];
-      const r = recipes.find((x) => x.id === id) || recipes.find((x) => x.category === c);
-      if (r) setSelectedRecipeForBrew(r);
-    }
+    const id = userPreferences.defaultRecipePerCategory[c];
+    const r = recipes.find((x) => x.id === id) || recipes.find((x) => x.category === c);
     go('brew');
+    if (!r || r.id === selectedRecipeForBrew?.id) return;
+    // A brew in progress is never dropped silently: ask first
+    if (brewState !== 'ready') setPendingSwitch(r);
+    else setSelectedRecipeForBrew(r);
   };
 
   const onState = useCallback((s: BrewState) => setBrewState(s), []);
@@ -81,6 +84,12 @@ const MainContent: React.FC = () => {
         </div>
       )}
       <OnboardingModal isOpen={isOnboardingOpen} onClose={() => setIsOnboardingOpen(false)} />
+      {pendingSwitch && (
+        <Sheet title="A brew is in progress" sub={`${selectedRecipeForBrew?.title ?? ''}${brewState === 'tasting' ? ' · waiting to be tasted' : ''}`} onClose={() => setPendingSwitch(null)}
+          footer={<><Btn className="flex-1" onClick={() => setPendingSwitch(null)}>Keep brewing</Btn><Btn variant="primary" className="flex-1" onClick={() => { setSelectedRecipeForBrew(pendingSwitch); setPendingSwitch(null); }}>Switch</Btn></>}>
+          <p className="text-[14.5px] leading-snug">Switch to <b>{pendingSwitch.title}</b>? The current brew ends without saving.</p>
+        </Sheet>
+      )}
     </AppShell>
   );
 };
