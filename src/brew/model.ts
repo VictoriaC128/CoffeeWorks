@@ -63,6 +63,8 @@ export function rigFor(recipe: Recipe, gear: GearProfile[], method?: CustomMetho
     ?? gear.find((g) => g.category === cat);
 }
 
+export type ChangeSection = 'method' | 'gear' | 'bean' | 'grind';
+
 export interface BrewModel {
   recipe: Recipe;
   lot: string;
@@ -81,7 +83,9 @@ export interface BrewModel {
   /** Sessions of this recipe, newest first */
   history: BrewSession[];
   brewNumber: number;
-  open: (view: 'prep' | 'steps' | 'change' | 'picker' | 'rig') => void;
+  open: (view: 'prep' | 'steps' | 'change' | 'picker' | 'rig', section?: ChangeSection) => void;
+  /** Switch to another recipe (optionally with a rig); asks first if a brew is in progress */
+  switchTo: (r: Recipe, gearId?: string) => void;
   finish: () => void;
   /** Ask to restart (confirm first); the timer then waits for Start brew */
   askRestart: () => void;

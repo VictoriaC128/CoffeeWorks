@@ -7,8 +7,8 @@ android {
         applicationId "com.coffeeworks.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 2
-        versionName "1.1"
+        versionCode 3
+        versionName "1.2"
         // Phones and tablets run ARM. Leaving out the x86 copies (used only by
         // PC emulators) roughly halves the size of the label-reading engine.
         ndk {

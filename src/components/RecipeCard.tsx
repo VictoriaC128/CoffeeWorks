@@ -57,7 +57,7 @@ export const RecipeCard: React.FC<Props> = ({ recipe, onEdit, onLaunchBrew }) =>
   const handleToggleDefault = (e: React.MouseEvent) => {
     e.stopPropagation();
     setDefaultRecipeForCategory(recipe.category, recipe.id);
-    setToastMessage(`Daily driver for ${mode.label}`);
+    setToastMessage(`Main recipe for ${mode.label}`);
     setTimeout(() => setToastMessage(''), 2500);
   };
 
@@ -111,7 +111,7 @@ export const RecipeCard: React.FC<Props> = ({ recipe, onEdit, onLaunchBrew }) =>
         {isDefault && (
           <span className="ml-auto shrink-0 border border-current px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.08em] flex items-center gap-1">
             <Star className="w-3 h-3 fill-current" aria-hidden />
-            Daily driver
+            Main recipe
           </span>
         )}
       </header>
@@ -168,7 +168,7 @@ export const RecipeCard: React.FC<Props> = ({ recipe, onEdit, onLaunchBrew }) =>
           type="button"
           onClick={handleToggleDefault}
           aria-pressed={isDefault}
-          aria-label={isDefault ? `${recipe.title} is the daily driver for ${mode.label}` : `Make ${recipe.title} the daily driver for ${mode.label}`}
+          aria-label={isDefault ? `${recipe.title} is the main recipe for ${mode.label}` : `Make ${recipe.title} the main recipe for ${mode.label}`}
           className={`${iconBtn} ${isDefault ? `${mode.bg} ${mode.on} !border-transparent` : ''}`}
         >
           <Star className={`w-[18px] h-[18px] ${isDefault ? 'fill-current' : ''}`} />

@@ -138,9 +138,9 @@ const BeforeStart: React.FC<{ m: BrewModel; layout: LayoutMode }> = ({ m, layout
   const gearSub = g ? [g.dripperModel || g.machineModel?.split('/')[0].trim(), g.grinderModel?.split('(')[0].trim(), g.filterPaperType?.split('/')[0].trim()].filter(Boolean).join(' · ') : 'Add a rig in Gear';
   const fresh = age === undefined ? '' : age < (m.bean?.degassingDaysIdeal ?? 7) ? 'resting' : age <= 45 ? 'peak window' : 'past peak';
   const rows: { k: string; v: React.ReactNode; s: React.ReactNode; open: () => void; label: string }[] = [
-    { k: layout === 'full' ? 'Brewing method' : 'Method', v: <><i className={`inline-block w-3 h-3 mr-1.5 align-[1px] ${m.mode.bg}`} />{m.methodName}</>, s: `${m.steps.length} steps · ${F.clock(m.timer.totalPlanned, u)}`, open: () => m.open('picker'), label: 'brewing method' },
-    { k: layout === 'full' ? 'Main gear' : 'Gear', v: g?.name ?? 'No rig yet', s: gearSub, open: () => m.open('rig'), label: 'gear' },
-    { k: 'Beans', v: m.bean?.name ?? 'No bean set', s: age !== undefined ? <><i className={`inline-block w-2.5 h-2.5 mr-1 ${fresh === 'peak window' ? 'bg-ok' : fresh === 'past peak' ? 'bg-bad' : 'border border-ink'}`} />{age} d off roast · {fresh}</> : 'Add a roast date in Beans', open: () => m.open('change'), label: 'beans' },
+    { k: layout === 'full' ? 'Brewing method' : 'Method', v: <><i className={`inline-block w-3 h-3 mr-1.5 align-[1px] ${m.mode.bg}`} />{m.methodName}</>, s: `${m.steps.length} steps · ${F.clock(m.timer.totalPlanned, u)}`, open: () => m.open('change', 'method'), label: 'brewing method' },
+    { k: layout === 'full' ? 'Main gear' : 'Gear', v: g?.name ?? 'No rig yet', s: gearSub, open: () => m.open('change', 'gear'), label: 'gear' },
+    { k: 'Beans', v: m.bean?.name ?? 'No bean set', s: age !== undefined ? <><i className={`inline-block w-2.5 h-2.5 mr-1 ${fresh === 'peak window' ? 'bg-ok' : fresh === 'past peak' ? 'bg-bad' : 'border border-ink'}`} />{age} d off roast · {fresh}</> : 'Add a roast date in Beans', open: () => m.open('change', 'bean'), label: 'beans' },
   ];
   const changeBtn = (r: typeof rows[number]) => (
     <button type="button" onClick={r.open} aria-label={`Change ${r.label}`} className="shrink-0 min-h-[40px] px-2.5 border border-ink text-[11px] font-extrabold uppercase tracking-[0.06em]">Change</button>

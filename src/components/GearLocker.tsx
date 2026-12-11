@@ -5,6 +5,7 @@ import { GearProfile, CoffeeCategory } from '../types/coffee';
 import { SmartDropdownWithOthers } from './SmartDropdownWithOthers';
 import { Btn, Caps, Sheet } from '../brew/ui';
 import { MODES, ALL_MODES } from '../brew/modes';
+import { rigFor } from '../brew/model';
 import { useLayout } from '../shell/LayoutContext';
 import {
   ESPRESSO_MACHINE_OPTIONS,
@@ -13,6 +14,7 @@ import {
   FILTER_PAPER_OPTIONS,
   GRINDER_OPTIONS,
   WDT_OPTIONS,
+  TAMPER_OPTIONS,
   PUCK_SCREEN_OPTIONS,
   PORTAFILTER_OPTIONS,
   SHOWER_SCREEN_OPTIONS,
@@ -22,8 +24,12 @@ const INPUT = 'w-full h-12 border border-rule bg-paper px-3 text-[15px] text-ink
 
 const isPressure = (c: CoffeeCategory) => c === 'espresso' || c === 'manual_lever';
 
-const tamperLabel = (t: GearProfile['puckPrep']['tamperType']) =>
-  t === 'calibrated_30lb' ? '30 lb spring tamper' : t === 'electronic_puqpress' ? 'Puqpress auto' : 'Flat tamper';
+/** The tamper as chosen: its catalogue name, or what was typed in. */
+const tamperLabel = (t: GearProfile['puckPrep']['tamperType'] | string | undefined) => {
+  if (!t || t === 'N/A') return 'Tamper not set';
+  const opt = TAMPER_OPTIONS.find(o => o.value === t);
+  return opt ? opt.label : t;
+};
 
 /** Ruled checkbox row with a 48px+ target. */
 const CheckRow: React.FC<{ checked: boolean; onChange: (v: boolean) => void; label: string; sub?: string }> = ({ checked, onChange, label, sub }) => (
@@ -53,7 +59,9 @@ const FormSection: React.FC<{ title: string; children: React.ReactNode }> = ({ t
 
 /** `focusCategory` scrolls to that method's tools (from prep or Brew methods). */
 export const GearLocker: React.FC<{ focusCategory?: CoffeeCategory }> = ({ focusCategory }) => {
-  const { gearProfiles, addGear, updateGear, deleteGear } = useCoffee();
+  const { gearProfiles, addGear, updateGear, deleteGear, recipes, customMethods } = useCoffee();
+  // Which recipes brew with each rig (their chosen rig, or the first rig of their method)
+  const usedBy = (gearId: string) => recipes.filter(r => rigFor(r, gearProfiles, customMethods.find(m => m.id === r.methodId))?.id === gearId);
   const { mode } = useLayout();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -252,6 +260,16 @@ export const GearLocker: React.FC<{ focusCategory?: CoffeeCategory }> = ({ focus
             <Trash2 className="w-5 h-5" />
           </button>
         </div>
+        {(() => {
+          const users = usedBy(gear.id);
+          return (
+            <p className="text-[12.5px] text-mute -mt-1 leading-snug">
+              {users.length
+                ? <>Used by <b className="text-ink font-semibold">{users.map(r => r.title).join(' · ')}</b></>
+                : 'Not used by any recipe yet. Pick it with Rig in a recipe or in Brew prep.'}
+            </p>
+          );
+        })()}
 
         <dl className="grid grid-cols-[104px_1fr] text-[13.5px] leading-snug border-t border-rule">
           {specs.map(([k, v]) => (
@@ -482,6 +500,13 @@ export const GearLocker: React.FC<{ focusCategory?: CoffeeCategory }> = ({ focus
 
                 <FormSection title="Puck prep tools">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <SmartDropdownWithOthers
+                      label="Tamper"
+                      value={tamperType || 'N/A'}
+                      onChange={(v) => setTamperType(v as GearProfile['puckPrep']['tamperType'])}
+                      options={TAMPER_OPTIONS}
+                      customVariableGroup="tamper_tools"
+                    />
                     <SmartDropdownWithOthers
                       label="WDT tool"
                       value={wdtNeedleSize || 'Subminimal Flick 0.25mm'}

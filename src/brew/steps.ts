@@ -1,4 +1,5 @@
 import { BrewStep, CoffeeCategory, CustomMethod, PrepItem, Recipe, StepAction, GearProfile } from '../types/coffee';
+import { ESPRESSO_BASKET_OPTIONS, FILTER_DRIPPER_OPTIONS, FILTER_PAPER_OPTIONS, GRINDER_OPTIONS, PORTAFILTER_OPTIONS, PUCK_SCREEN_OPTIONS, SHOWER_SCREEN_OPTIONS, TAMPER_OPTIONS, WDT_OPTIONS } from '../data/dropdownCatalog';
 
 let seq = 0;
 export const newStepId = () => `step-${Date.now().toString(36)}-${(seq++).toString(36)}`;
@@ -146,29 +147,34 @@ export function defaultPrep(recipe: Recipe, gear?: GearProfile): PrepItem[] {
   switch (recipe.category) {
     case 'espresso':
     case 'manual_lever':
+      // Every tool comes from the rig in Gear (the single source of truth)
       return [
-        item('Portafilter', recipe.portafilter || gear?.portafilter || 'Portafilter', 'Warm, dry'),
+        item('Grind', T(gear?.grinderModel, GRINDER_OPTIONS) || 'Grinder', grindShort(recipe.grindSetting)),
+        item('Portafilter', T(gear?.portafilter, PORTAFILTER_OPTIONS) || 'Portafilter', 'Warm, dry'),
+        ...(T(gear?.basketType, ESPRESSO_BASKET_OPTIONS) ? [item('Basket', T(gear?.basketType, ESPRESSO_BASKET_OPTIONS), 'Dry, dosed')] : []),
         ...(pp?.bottomPaperFilter ? [item('Bottom paper', 'Paper filter', '1 sheet, wet')] : []),
         item('RDT spray', 'Water spritz', '1 spray on beans', false),
-        ...(pp?.wdt ? [item('WDT', pp.wdtNeedleSize || 'WDT tool', '20 s · to the floor')] : []),
+        ...(pp?.wdt ? [item('WDT', T(pp.wdtNeedleSize, WDT_OPTIONS) || 'WDT tool', '20 s · to the floor')] : []),
         ...(pp?.distributor ? [item('Distributor', 'Leveller', 'Set depth')] : []),
-        item('Tamp', tamperLabel(pp?.tamperType), 'Level, no polish'),
-        ...(pp?.puckScreen ? [item('Puck screen', pp.puckScreenThickness || 'Puck screen', 'Flat on top')] : []),
+        item('Tamp', tamperName(pp?.tamperType, pp?.tamperCustomLabel), 'Level, no polish'),
+        ...(pp?.puckScreen ? [item('Puck screen', T(pp.puckScreenThickness, PUCK_SCREEN_OPTIONS) || 'Puck screen', 'Flat on top')] : []),
+        ...(T(gear?.showerScreen, SHOWER_SCREEN_OPTIONS) ? [item('Shower screen', T(gear?.showerScreen, SHOWER_SCREEN_OPTIONS), 'Clean, seated')] : []),
         item('Lock in', gear?.machineModel?.split('/')[0].trim() || 'Machine', recipe.category === 'espresso' ? 'Flush 2 s first' : 'Preheat chamber'),
       ];
     case 'filter':
       return [
-        item('Dripper', gear?.dripperModel || 'Dripper', 'On server'),
-        item('Paper', gear?.filterPaperType || 'Filter paper', 'Seated flat'),
+        item('Dripper', T(gear?.dripperModel, FILTER_DRIPPER_OPTIONS) || 'Dripper', 'On server'),
+        item('Paper', T(gear?.filterPaperType, FILTER_PAPER_OPTIONS) || 'Filter paper', 'Seated flat'),
         item('Rinse + preheat', 'Kettle water', '150 g, discard'),
         ...(gear?.usesNegotiator ? [item('Negotiator', 'Orea Negotiator', 'Ring in')] : []),
-        item('Grind + level', gear?.grinderModel?.split('(')[0].trim() || 'Grinder', 'Shake bed flat'),
+        ...(gear?.hasImmersionValve ? [item('Valve', 'Immersion valve', 'Closed for bloom')] : []),
+        item('Grind + level', T(gear?.grinderModel, GRINDER_OPTIONS) || 'Grinder', `${grindShort(recipe.grindSetting)} · shake bed flat`),
         item('Tare + timer', 'Scale', 'Zero with coffee in'),
       ];
     case 'immersion':
       return [
         item('Brewer', gear?.machineModel || 'Brewer', 'Assembled, rinsed'),
-        item('Grind', gear?.grinderModel || 'Grinder', 'Into brewer'),
+        item('Grind', T(gear?.grinderModel, GRINDER_OPTIONS) || 'Grinder', `${grindShort(recipe.grindSetting)} · into brewer`),
         item('Tare + timer', 'Scale', 'Zero with coffee in'),
       ];
     case 'moka_stovetop':
@@ -193,14 +199,25 @@ export function defaultPrep(recipe: Recipe, gear?: GearProfile): PrepItem[] {
   }
 }
 
-function tamperLabel(t?: string) {
-  switch (t) {
-    case 'calibrated_30lb': return 'Calibrated 30 lb';
-    case 'calibrated_25lb': return 'Calibrated 25 lb';
-    case 'force_tamper': return 'Force Tamper';
-    case 'electronic_puqpress': return 'Puqpress';
-    default: return 'Flat tamper';
-  }
+/** The tamper as chosen in Gear: its catalogue name, a typed-in name, or the built-in types. */
+function tamperName(t?: string, custom?: string): string {
+  if (custom && custom.trim()) return custom.trim();
+  const fromList = T(t, TAMPER_OPTIONS);
+  if (fromList) return fromList;
+  return 'Tamper';
+}
+
+/**
+ * Readable name for a tool value saved by Gear's dropdowns. Catalogue values map to
+ * their label (without the trailing note in brackets); typed-in values are shown as typed.
+ * "N/A" and empty mean the tool isn't used.
+ */
+function T(value: string | undefined, options?: { label: string; value: string }[]): string {
+  if (!value || value === 'N/A' || value.trim() === '') return '';
+  const opt = options?.find((o) => o.value === value || o.label === value);
+  const label = opt ? opt.label : value;
+  // Drop a long trailing note in brackets, keep short specs like "(30 lbs)"
+  return label.replace(/\s*\(([^)]{13,})\)\s*$/, '').trim() || label;
 }
 
 /** Pull the numeric dial setting out of strings like "Fellow Ode Gen 2 #5.1 (Medium-Fine)". */
