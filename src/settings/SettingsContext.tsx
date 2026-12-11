@@ -5,6 +5,8 @@ import { lockOrientation, setSystemBars } from '../platform/native';
 export type ThemeId = 'paper' | 'oat' | 'olive' | 'roast' | 'night';
 export type FontId = 'archivo' | 'atkinson' | 'lexend' | 'space' | 'fredoka';
 export type LayoutPref = 'auto' | 'simple' | 'full';
+/** Easy = beginner screens; Pro = every variable. Same data underneath. */
+export type AppMode = 'easy' | 'pro';
 
 export interface Units {
   coffee: 'g' | 'oz';
@@ -17,6 +19,7 @@ export interface Units {
 }
 
 export interface AppSettings {
+  mode: AppMode;
   theme: ThemeId;
   font: FontId;
   layout: LayoutPref;
@@ -28,6 +31,7 @@ export interface AppSettings {
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
+  mode: 'pro',
   theme: 'paper',
   font: 'archivo',
   layout: 'auto',
@@ -57,6 +61,7 @@ interface SettingsCtx {
   setTheme: (t: ThemeId) => void;
   setFont: (f: FontId) => void;
   setLayout: (l: LayoutPref) => void;
+  setMode: (m: AppMode) => void;
   setUnit: <K extends keyof Units>(key: K, value: Units[K]) => void;
   setFlag: (key: 'stepBell' | 'voiceDataWarning', value: boolean) => void;
   resetSettings: () => void;
@@ -90,9 +95,10 @@ export const SettingsProvider: React.FC<{ children: ReactNode }> = ({ children }
     setTheme: (theme) => setSettings((s) => ({ ...s, theme })),
     setFont: (font) => setSettings((s) => ({ ...s, font })),
     setLayout: (layout) => setSettings((s) => ({ ...s, layout })),
+    setMode: (mode) => setSettings((s) => ({ ...s, mode })),
     setUnit: (key, value) => setSettings((s) => ({ ...s, units: { ...s.units, [key]: value } })),
     setFlag: (key, value) => setSettings((s) => ({ ...s, [key]: value })),
-    resetSettings: () => setSettings(DEFAULT_SETTINGS),
+    resetSettings: () => setSettings((s) => ({ ...DEFAULT_SETTINGS, mode: s.mode })),
   }), [settings]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

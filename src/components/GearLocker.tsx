@@ -19,6 +19,7 @@ import {
   PORTAFILTER_OPTIONS,
   SHOWER_SCREEN_OPTIONS,
 } from '../data/dropdownCatalog';
+import { usedNote } from '../brew/names';
 
 const INPUT = 'w-full h-12 border border-rule bg-paper px-3 text-[15px] text-ink focus:border-ink';
 
@@ -59,7 +60,7 @@ const FormSection: React.FC<{ title: string; children: React.ReactNode }> = ({ t
 
 /** `focusCategory` scrolls to that method's tools (from prep or Brew methods). */
 export const GearLocker: React.FC<{ focusCategory?: CoffeeCategory }> = ({ focusCategory }) => {
-  const { gearProfiles, addGear, updateGear, deleteGear, recipes, customMethods } = useCoffee();
+  const { gearProfiles, addGear, updateGear, deleteGear, recipes, customMethods, recipesUsing } = useCoffee();
   // Which recipes brew with each rig (their chosen rig, or the first rig of their method)
   const usedBy = (gearId: string) => recipes.filter(r => rigFor(r, gearProfiles, customMethods.find(m => m.id === r.methodId))?.id === gearId);
   const { mode } = useLayout();
@@ -252,7 +253,7 @@ export const GearLocker: React.FC<{ focusCategory?: CoffeeCategory }> = ({ focus
           <button
             type="button"
             onClick={() => {
-              if (confirm(`Delete gear rig "${gear.name}"?`)) deleteGear(gear.id);
+              if (confirm(`Delete gear rig "${gear.name}"?${usedNote(recipesUsing('gear', gear.id).length, 'the first rig for their method')}`)) deleteGear(gear.id);
             }}
             className="w-12 h-12 shrink-0 border border-rule flex items-center justify-center text-bad active:bg-tint"
             aria-label={`Delete ${gear.name}`}

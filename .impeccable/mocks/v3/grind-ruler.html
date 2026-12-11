@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Grind ruler · mockup</title>
+<style>
+@font-face{font-family:'Archivo Variable';src:url(../../../node_modules/@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2) format('woff2');font-weight:100 900;font-stretch:62% 125%}
+:root{--ink:#151515;--mute:#6B6B66;--rule:#E3E2DD;--tint:#F3F2EE;--c:#2747D6;--bean:#5A3A22}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#E9E8E4;font-family:'Archivo Variable',sans-serif;color:var(--ink);font-variant-numeric:tabular-nums;padding:22px;width:1300px}
+h1{font-size:20px;font-weight:800}
+.lede{font-size:14px;color:#55554F;margin:4px 0 18px;max-width:1200px;line-height:1.45}
+.row{display:flex;gap:28px;align-items:flex-start}
+.cap{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#55554F;margin-bottom:6px}
+.ph{width:390px;height:844px;background:#fff;border:1px solid var(--ink);display:flex;flex-direction:column;overflow:hidden;position:relative}
+.dim{position:absolute;inset:0;background:rgba(21,21,21,.45)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-top:2px solid var(--ink);padding:16px 18px 18px;max-height:92%;display:flex;flex-direction:column}
+.sheet h2{font-size:21px;font-weight:800}
+.sheet .sub{font-size:13.5px;color:var(--mute);margin-top:3px;line-height:1.35}
+.k{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);font-weight:700}
+/* ruler */
+.rul{margin-top:14px;display:flex;flex-direction:column;border:1px solid var(--ink)}
+.band{display:grid;grid-template-columns:124px 1fr;align-items:stretch;border-top:1px solid var(--rule);min-height:62px}
+.band:first-child{border-top:0}
+.band .pile{width:124px;height:62px;display:block;border-right:1px solid var(--rule);background:#3A2213}
+.band .txt{padding:8px 10px;align-self:center}
+.band b{font-size:14.5px;display:block}
+.band small{font-size:12px;color:var(--mute);line-height:1.3;display:block}
+.band.on{outline:3px solid var(--c);outline-offset:-3px;position:relative;z-index:1}
+
+.band.on b{color:var(--c)}
+.you{position:absolute;right:8px;top:8px;background:var(--c);color:#fff;font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:3px 6px}
+.band .pile.photo{object-fit:cover;object-position:28% 28%;width:124px;height:62px}
+.pw{position:relative;display:block}.pw em{position:absolute;left:3px;bottom:3px;font-style:normal;font-size:9px;font-weight:700;letter-spacing:.04em;background:rgba(255,255,255,.85);padding:1px 4px}
+.credit{font-size:10.5px;color:var(--mute);margin-top:6px;line-height:1.3}
+.credit u{text-underline-offset:2px}
+.feel{margin-top:12px;background:var(--tint);padding:10px 12px;font-size:13.5px;line-height:1.4}
+.feel b{display:block;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin-bottom:2px}
+.close{margin-top:12px;height:54px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px}
+/* behind */
+.need{list-style:none}
+.need li{padding:14px 20px;border-bottom:1px solid var(--rule)}
+.need b{font-size:17px}
+.need small{display:block;font-size:13.5px;color:var(--mute)}
+/* pro version */
+.pro .scale{margin-top:14px;position:relative;height:96px}
+.pro .track{position:absolute;left:0;right:0;top:44px;height:14px;background:linear-gradient(90deg,#d9c7b6,#5A3A22)}
+.pro .tick{position:absolute;top:28px;width:1px;height:46px;background:var(--ink)}
+.pro .lab{position:absolute;top:0;font-size:11px;font-weight:700;transform:translateX(-50%);white-space:nowrap}
+.pro .um{position:absolute;top:78px;font-size:10.5px;color:var(--mute);transform:translateX(-50%)}
+.pro .mark{position:absolute;top:36px;width:4px;height:30px;background:var(--c)}
+.pro table{border-collapse:collapse;width:100%;margin-top:6px}
+.pro td{font-size:12.5px;padding:6px 4px;border-bottom:1px solid var(--rule)}
+.pro td:last-child{text-align:right;font-weight:700}
+.pro tr.on td{color:var(--c);font-weight:800}
+</style></head><body>
+<h1>"What does medium-fine look like?" · visual grind ruler</h1>
+<p class="lede">Tapping the link opens a ruler of grind sizes, from espresso-fine to Chemex-coarse. Each band shows a real photo with a whole bean for scale, names an everyday thing it looks and feels like, and says what it's used for. Your recipe's size is outlined, with your own grinder setting beside it.</p>
+<div class="row">
+
+<div><div class="cap">Easy mode only · tap "What does medium-fine look like?"</div>
+<div class="ph">
+  <ul class="need"><li><b>Coffee · 15 g</b><small>About 2 heaped tablespoons</small></li><li><b>Grind it medium-fine</b><small>Like table salt · on your grinder: 5</small></li></ul>
+  <div class="dim"></div>
+  <div class="sheet">
+    <h2>Grind sizes</h2>
+    <div class="sub">Finer = slower water, stronger taste. Coarser = faster, lighter. Tap a photo to see it bigger.</div>
+    <div class="rul">
+      <div class="band"><img class="pile photo" src="grind/grind-fine.jpg" alt=""><div class="txt"><b>Fine</b><small>Like powdered sugar · espresso, moka pot</small></div></div>
+      <div class="band on"><span class="you">Your recipe · 5</span><img class="pile photo" src="grind/grind-medium-fine.jpg" alt=""><div class="txt"><b>Medium-fine</b><small>Like table salt · pour-over cones</small></div></div>
+      <div class="band"><img class="pile photo" src="grind/grind-medium.jpg" alt=""><div class="txt"><b>Medium</b><small>Like sand · flat drippers, AeroPress</small></div></div>
+      <div class="band"><img class="pile photo" src="grind/grind-medium-coarse.jpg" alt=""><div class="txt"><b>Medium-coarse</b><small>Like rough sand · Chemex, Clever</small></div></div>
+    </div>
+    <div class="credit">Photos: Alorin, <u>CC BY 4.0</u>, via Wikimedia Commons (cropped)</div>
+    <div class="feel"><b>Check by feel</b>Rub a pinch between your fingers. Medium-fine should feel gritty like salt: not soft like flour, not chunky like pepper.</div>
+    <div class="close">Got it</div>
+  </div>
+</div></div>
+
+</div>
+<script>
+</script>
+</body></html>

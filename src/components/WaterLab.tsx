@@ -9,6 +9,7 @@ import * as F from '../settings/format';
 import { useLayout } from '../shell/LayoutContext';
 import { Btn, Caps, Segmented, Sheet } from '../brew/ui';
 import { InfoTip } from '../brew/InfoTip';
+import { usedNote } from '../brew/names';
 
 const HARDNESS_OPTIONS: { value: Units['hardness']; label: string }[] = [
   { value: 'ppm', label: 'ppm' },
@@ -20,7 +21,7 @@ const inputCls = 'w-full h-12 border border-ink bg-paper px-3 text-[16px]';
 const numberCls = `${inputCls} num font-bold text-[20px]`;
 
 export const WaterLab: React.FC = () => {
-  const { waterProfiles, addWaterProfile, updateWaterProfile, deleteWaterProfile } = useCoffee();
+  const { waterProfiles, addWaterProfile, updateWaterProfile, deleteWaterProfile, recipesUsing } = useCoffee();
   const { settings, setUnit } = useSettings();
   const { mode } = useLayout();
   const u = settings.units;
@@ -177,7 +178,7 @@ export const WaterLab: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => {
-                        if (confirm(`Delete water profile "${water.name}"?`)) deleteWaterProfile(water.id);
+                        if (confirm(`Delete water profile "${water.name}"?${usedNote(recipesUsing('water', water.id).length, 'No water')}`)) deleteWaterProfile(water.id);
                       }}
                       className="w-12 h-12 border border-rule flex items-center justify-center hover:border-ink"
                       aria-label={`Delete ${water.name}`}

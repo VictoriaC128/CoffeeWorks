@@ -5,6 +5,7 @@ import { useLayout } from '../shell/LayoutContext';
 import { Btn, Caps, Segmented } from '../brew/ui';
 import * as F from '../settings/format';
 import { InfoTip } from '../brew/InfoTip';
+import { ModePicker, Credits } from '../easy/ModePicker';
 
 const UNIT_ROWS: { key: keyof Units; label: string; options: { value: string; label: string }[] }[] = [
   { key: 'coffee', label: 'Coffee · dose & yield', options: [{ value: 'g', label: 'g' }, { value: 'oz', label: 'oz' }] },
@@ -101,6 +102,9 @@ export const SettingsPage: React.FC<{ onOpenSetup: () => void }> = ({ onOpenSetu
 
       <div className={`grid ${wide ? 'grid-cols-[1fr_360px]' : 'grid-cols-1'}`}>
         <div className="px-5 sm:px-7 pb-6 min-w-0">
+          {section('How much detail?', 'Easy is for beginners. Your recipes, beans and history stay the same in both.',
+            <div className="mt-3 max-w-xl"><ModePicker /></div>)}
+
           {section('Units', 'Every screen uses these. You can still flip one on a single dial.',
             UNIT_ROWS.map((r) => (
               <div key={r.key} className="flex items-center justify-between gap-3 border-b border-rule min-h-[56px] py-1.5">
@@ -177,6 +181,8 @@ export const SettingsPage: React.FC<{ onOpenSetup: () => void }> = ({ onOpenSetu
                 )}
               </div>
             </div>)}
+
+          {section('Credits', 'Photos and fonts used in the app.', <div className="mt-3"><Credits /></div>)}
         </div>
 
         <aside className={`${wide ? 'border-l' : 'border-t'} border-rule px-5 py-4 flex flex-col gap-3`}>

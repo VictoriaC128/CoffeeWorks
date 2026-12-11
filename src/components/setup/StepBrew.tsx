@@ -3,14 +3,30 @@ import { CoffeeCategory } from '../../types/coffee';
 import { MODES, MODE_ORDER } from '../../brew/modes';
 import { InfoTip } from '../../brew/InfoTip';
 import { METHOD_INFO, StepHead } from './shared';
+import { useSettings } from '../../settings/SettingsContext';
 
 /** Step 1: pick favourite methods; tap order is favourite order. */
 export const StepBrew: React.FC<{
   favourites: CoffeeCategory[];
   onToggle: (c: CoffeeCategory) => void;
   onSkipSetup?: () => void;
-}> = ({ favourites, onToggle, onSkipSetup }) => (
+}> = ({ favourites, onToggle, onSkipSetup }) => {
+  const { settings, setMode } = useSettings();
+  return (
   <>
+    <fieldset className="mb-5 border border-ink p-3.5">
+      <legend className="px-1 text-[17px] font-extrabold">Are you new to brewing coffee?</legend>
+      <div className="grid grid-cols-2 gap-2 mt-1" role="radiogroup" aria-label="Are you new to brewing coffee?">
+        {([['easy', 'Yes, keep it simple', 'Easy mode: plain words, one step at a time'], ['pro', 'No, show me everything', 'Pro mode: every variable to dial in']] as const).map(([id, label, note]) => (
+          <button key={id} type="button" role="radio" aria-checked={settings.mode === id} onClick={() => setMode(id)}
+            className={`min-h-[72px] p-3 text-left border ${settings.mode === id ? 'bg-ink text-paper border-ink' : 'border-rule'}`}>
+            <b className="block text-[15px] leading-tight">{label}</b>
+            <small className="block text-[12.5px] leading-snug mt-1 opacity-85">{note}</small>
+          </button>
+        ))}
+      </div>
+      <p className="text-[12.5px] text-mute mt-2">You can switch any time in Settings. Your coffee data is the same in both.</p>
+    </fieldset>
     <StepHead title="Choose your top 2 favourite brewing methods.">
       Tap them in order: your first pick opens on Brew. Pick one, two or more; you can set up the rest later.
     </StepHead>
@@ -73,4 +89,5 @@ export const StepBrew: React.FC<{
       </div>
     )}
   </>
-);
+  );
+};

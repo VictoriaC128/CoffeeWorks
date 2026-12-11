@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Easy mode · mockup</title>
+<style>
+@font-face{font-family:'Archivo Variable';src:url(../../../node_modules/@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2) format('woff2');font-weight:100 900;font-stretch:62% 125%}
+:root{--ink:#151515;--mute:#6B6B66;--rule:#E3E2DD;--tint:#F3F2EE;--c:#2747D6;--ok:#1F7A55;--flow:#E8590C}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#E9E8E4;font-family:'Archivo Variable',sans-serif;color:var(--ink);font-variant-numeric:tabular-nums;padding:22px;width:2180px}
+h1{font-size:20px;font-weight:800}
+.lede{font-size:14px;color:#55554F;margin:4px 0 18px;max-width:1100px;line-height:1.45}
+.row{display:flex;gap:24px;align-items:flex-start}
+.cap{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#55554F;margin-bottom:6px}
+.ph{width:390px;height:844px;background:#fff;border:1px solid var(--ink);display:flex;flex-direction:column;overflow:hidden;position:relative}
+.k{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);font-weight:700}
+.num{font-stretch:78%;letter-spacing:-.03em;font-weight:800}
+.top{display:flex;justify-content:space-between;align-items:center;padding:16px 20px 10px}
+.top .mk{font-weight:900;font-stretch:112%;font-size:19px}
+.pill{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--ink);padding:5px 8px}
+.pad{padding:0 20px}
+.hello{font-size:28px;font-weight:800;line-height:1.1;letter-spacing:-.01em;margin:6px 0 14px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{height:150px;padding:14px;display:flex;flex-direction:column;justify-content:space-between;color:#fff}
+.tile b{font-size:22px;font-weight:800}
+.tile small{font-size:13px;opacity:.9;line-height:1.3}
+.tile.f{background:#2747D6}.tile.e{background:#B3261E}
+.more{margin-top:10px;height:48px;border:1px solid var(--rule);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:var(--mute)}
+.card{border:1px solid var(--ink);padding:14px;margin-top:16px}
+.card .t{font-size:17px;font-weight:800}
+.card .s{font-size:13.5px;color:var(--mute);margin-top:2px}
+.fresh{display:inline-flex;align-items:center;gap:6px;margin-top:10px;font-size:13.5px;font-weight:700;color:var(--ok)}
+.fresh i{width:10px;height:10px;background:var(--ok)}
+.go{margin-top:auto;padding:14px 20px 12px}
+.big{height:64px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:800}
+.tabs{border-top:1px solid var(--ink);display:grid;grid-template-columns:repeat(3,1fr);height:64px}
+.tabs span{display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--mute);font-weight:600}
+.tabs span.on{color:var(--ink);font-weight:800;box-shadow:inset 0 3px 0 var(--ink)}
+.band{background:var(--c);color:#fff;padding:16px 20px}
+.band .t{font-size:22px;font-weight:800}
+.band .s{font-size:13.5px;opacity:.9;margin-top:2px}
+.need{list-style:none}
+.need li{display:grid;grid-template-columns:30px 1fr;gap:12px;align-items:start;padding:14px 20px;border-bottom:1px solid var(--rule)}
+.need .bx{width:26px;height:26px;border:1.5px solid var(--ink);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:15px}
+.need .bx.on{background:var(--ink);color:#fff}
+.need b{font-size:17px;display:block}
+.need small{font-size:13.5px;color:var(--mute);line-height:1.35}
+.need .amt{font-size:24px;font-weight:800;margin-top:2px}
+.why{font-size:12.5px;color:var(--c);font-weight:700;margin-top:4px;text-decoration:underline;text-underline-offset:3px}
+.dots{display:flex;gap:6px;padding:14px 20px 0}
+.dots i{flex:1;height:8px;background:var(--rule)}
+.dots i.d{background:var(--ink)}.dots i.n{background:var(--c)}
+.stepno{padding:14px 20px 0}
+.instr{font-size:34px;font-weight:800;line-height:1.08;letter-spacing:-.01em;padding:6px 20px 0}
+.howto{font-size:15px;color:#3d3d39;line-height:1.4;padding:10px 20px 0}
+.ring{margin:22px auto 0;width:236px;height:236px;border-radius:50%;background:conic-gradient(var(--c) 0 62%,var(--tint) 62% 100%);display:flex;align-items:center;justify-content:center}
+.ring div{width:196px;height:196px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring .n{font-size:78px;line-height:.9}
+.ring small{font-size:13px;color:var(--mute);font-weight:600;margin-top:4px}
+.target{display:flex;justify-content:center;gap:8px;margin-top:16px;font-size:16px;font-weight:700}
+.target span{border:1px solid var(--ink);padding:8px 12px}
+.next{margin:14px 20px 0;padding:10px 12px;background:var(--tint);font-size:13.5px;color:var(--mute)}
+.next b{color:var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1.6fr;gap:10px;padding:12px 20px 14px;margin-top:auto}
+.btn{height:60px;border:1px solid var(--ink);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px}
+.btn.p{background:var(--ink);color:#fff}
+.q{font-size:30px;font-weight:800;padding:18px 20px 4px;line-height:1.1}
+.faces{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:14px 20px 0}
+.face{border:1px solid var(--ink);height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:15px;font-weight:700}
+.face em{font-style:normal;font-size:34px;line-height:1}
+.face.on{background:var(--ink);color:#fff}
+.tip{margin:16px 20px 0;border:2px solid var(--c);padding:14px}
+.tip .h{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--c);font-weight:800}
+.tip .b{font-size:18px;font-weight:800;margin-top:4px;line-height:1.2}
+.tip .s{font-size:13.5px;color:var(--mute);margin-top:6px;line-height:1.4}
+.tip .use{margin-top:12px;height:48px;background:var(--c);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px}
+.opt{display:flex;gap:8px;padding:14px 20px 0}
+.opt span{flex:1;height:48px;border:1px solid var(--rule);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:var(--mute)}
+.set h3{font-size:13px;letter-spacing:.1em;text-transform:uppercase;padding:18px 20px 8px;color:var(--mute)}
+.mode{margin:0 20px;border:1px solid var(--ink);display:grid;grid-template-columns:1fr 1fr}
+.mode div{padding:14px;min-height:118px}
+.mode div+div{border-left:1px solid var(--ink)}
+.mode div.on{background:var(--ink);color:#fff}
+.mode b{font-size:19px;display:block}
+.mode small{font-size:13px;line-height:1.35;opacity:.85;display:block;margin-top:4px}
+.srow{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;border-bottom:1px solid var(--rule);font-size:16px;font-weight:600}
+.srow em{font-style:normal;color:var(--mute);font-weight:500;font-size:14px}
+.tog{width:46px;height:26px;background:var(--ink);position:relative}
+.tog::after{content:'';position:absolute;right:3px;top:3px;width:20px;height:20px;background:#fff}
+/* table */
+.tbl{background:#fff;border:1px solid var(--ink);margin-top:26px;width:2134px}
+.tbl table{border-collapse:collapse;width:100%}
+.tbl th,.tbl td{text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1px solid var(--rule);font-size:13.5px;line-height:1.4}
+.tbl th{font-size:12px;letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid var(--ink)}
+.tbl td:first-child{font-weight:800;width:150px}
+.tbl td.k1{background:#EEF7F1}.tbl td.k2{background:#FFF7DA}.tbl td.k3{background:#F6F0EE}
+</style></head><body>
+<h1>Easy mode · a beginner version of CoffeeWorks</h1>
+<p class="lede">Same app, same data, one switch in Settings. Easy mode shows one decision per screen, plain words instead of jargon, and a single big button at the bottom. Everything a pro uses is still recorded quietly in the background, so switching to Pro later loses nothing.</p>
+
+<div class="row">
+<!-- 1 Home -->
+<div><div class="cap">1 · Home: what are you making?</div>
+<div class="ph">
+  <div class="top"><span class="mk">CoffeeWorks</span><span class="pill">Easy</span></div>
+  <div class="pad">
+    <div class="hello">Good morning.<br>What are you making?</div>
+    <div class="tiles">
+      <div class="tile f"><b>Pour-over</b><small>Clean, light cup<br>about 3 min</small></div>
+      <div class="tile e"><b>Espresso</b><small>Short and strong<br>about 1 min</small></div>
+    </div>
+    <div class="more">Other ways to brew ›</div>
+    <div class="card">
+      <div class="k">Your coffee</div>
+      <div class="t">Yirgacheffe Gedeb</div>
+      <div class="s">Fruity · floral · tea-like</div>
+      <div class="fresh"><i></i>Perfect to brew now</div>
+    </div>
+  </div>
+  <div class="go"><div class="big">Brew pour-over</div></div>
+  <div class="tabs"><span class="on">Brew</span><span>My coffee</span><span>Settings</span></div>
+</div></div>
+
+<!-- 2 Get ready -->
+<div><div class="cap">2 · Get ready: what you need</div>
+<div class="ph">
+  <div class="band"><div class="t">Pour-over · 1 cup</div><div class="s">Yirgacheffe Gedeb · your Orea dripper</div></div>
+  <ul class="need">
+    <li><i class="bx on">✓</i><div><b>Coffee</b><div class="amt">15 g</div><small>About 2 heaped tablespoons</small></div></li>
+    <li><i class="bx on">✓</i><div><b>Grind it medium-fine</b><small>Like table salt · on your grinder: <b style="display:inline;font-size:13.5px">5</b></small><div class="why">What does medium-fine look like?</div></div></li>
+    <li><i class="bx"></i><div><b>Hot water</b><div class="amt">250 ml · 92 °C</div><small>Just off the boil, wait 30 seconds</small></div></li>
+    <li><i class="bx"></i><div><b>Paper in, rinse with hot water</b><small>Then put the cup on the scale and press zero</small></div></li>
+  </ul>
+  <div class="go"><div class="big">I'm ready · start</div></div>
+</div></div>
+
+<!-- 3 Brewing -->
+<div><div class="cap">3 · Brewing: one step at a time</div>
+<div class="ph">
+  <div class="dots"><i class="d"></i><i class="n"></i><i></i><i></i></div>
+  <div class="stepno k">Step 2 of 4</div>
+  <div class="instr">Pour slowly in circles</div>
+  <div class="howto">Start in the middle and spiral outwards. Stop when the scale reads 150 g.</div>
+  <div class="ring"><div><span class="n num">0:23</span><small>left in this step</small></div></div>
+  <div class="target"><span>Pour to 150 g</span></div>
+  <div class="next">Next: <b>Wait and let it drip</b> · a bell rings when it's time</div>
+  <div class="two"><div class="btn">Pause</div><div class="btn p">Next step</div></div>
+</div></div>
+
+<!-- 4 Taste -->
+<div><div class="cap">4 · How was it? (one tap)</div>
+<div class="ph">
+  <div class="q">How does it taste?</div>
+  <div class="pad" style="font-size:14px;color:var(--mute)">Take a sip. Pick the closest one.</div>
+  <div class="faces">
+    <div class="face"><em>😖</em>Sour</div>
+    <div class="face on"><em>😋</em>Just right</div>
+    <div class="face"><em>😣</em>Bitter</div>
+  </div>
+  <div class="tip">
+    <div class="h">Nice. We'll remember this</div>
+    <div class="b">Same again next time.</div>
+    <div class="s">If it tastes sour next time, grind a little finer. If bitter, a little coarser. We'll suggest it for you.</div>
+  </div>
+  <div class="opt"><span>📷 Add a photo</span><span>✎ Add a note</span></div>
+  <div class="go"><div class="big">Done</div></div>
+  <div class="tabs"><span class="on">Brew</span><span>My coffee</span><span>Settings</span></div>
+</div></div>
+
+<!-- 5 Settings -->
+<div><div class="cap">5 · Settings: switch anytime</div>
+<div class="ph set">
+  <div class="top"><span class="mk">Settings</span></div>
+  <h3>How much detail?</h3>
+  <div class="mode">
+    <div class="on"><b>Easy</b><small>Simple steps, plain words, one button at a time.</small></div>
+    <div><b>Pro</b><small>Every variable: flow, ppm, puck prep, step editor, dial-in.</small></div>
+  </div>
+  <h3>Easy mode</h3>
+  <div class="srow">Bell at each step<span class="tog"></span></div>
+  <div class="srow">Talk to the timer<em>Off</em></div>
+  <div class="srow">Units<em>g · ml · °C</em></div>
+  <div class="srow">Theme &amp; font<em>Paper · Archivo</em></div>
+  <div class="srow">Set up again<em>›</em></div>
+  <div class="tabs" style="margin-top:auto"><span>Brew</span><span>My coffee</span><span class="on">Settings</span></div>
+</div></div>
+</div>
+
+<div class="tbl"><table>
+<tr><th>Area</th><th>Keep in Easy mode</th><th>Simplify</th><th>Hide (still saved, shows in Pro)</th></tr>
+<tr><td>Navigation</td><td class="k1">Brew, your beans, Settings</td><td class="k2">3 tabs: Brew · My coffee (beans + saved recipes) · Settings. Only your 1–2 favourite methods on Home; the rest behind "Other ways to brew"</td><td class="k3">Left rail, Drink Lab, Kopi lab, Water lab, Gear as a page, History as a page</td></tr>
+<tr><td>Before brewing</td><td class="k1">Dose, water amount, temperature, grind, which bean</td><td class="k2">One "What you need" checklist in plain words: "15 g · about 2 tablespoons", "grind like table salt", "just off the boil". Tap a line to change it</td><td class="k3">Ratio, TDS/ppm/GH/KH, puck prep tool table, Use/Skip per tool, rig picker</td></tr>
+<tr><td>Brewing</td><td class="k1">Timer, what to do now, pour target, Pause, bell, keep screen on</td><td class="k2">One step per screen with a sentence of how-to, a ring countdown and the next step previewed. Steps move on by themselves</td><td class="k3">Flow rate, total vs planned, bold timeline, +5 s, step editor, pressure profile, Before-you-start gear line</td></tr>
+<tr><td>After brewing</td><td class="k1">How it tasted, the next-time suggestion, photo, note</td><td class="k2">Three faces (Sour / Just right / Bitter) instead of 1–5 scores; one plain tip with one button to use it</td><td class="k3">Flavour wheel tags, TDS/EY, step times, 5 score sliders</td></tr>
+<tr><td>Beans</td><td class="k1">Name, tasting notes, freshness, bag photo + read the label</td><td class="k2">Freshness as words and a colour ("Perfect to brew now", "Still resting, 3 days"). Add a bean = take a photo of the bag</td><td class="k3">Process, altitude, variety, roast-curve fields (filled in by the label reader if found)</td></tr>
+<tr><td>Recipes</td><td class="k1">Your saved favourites, "make it again"</td><td class="k2">Recipes become "My cups": a name and a picture, tap to brew. Changes from the taste tip are saved automatically</td><td class="k3">CW lot numbers, revisions, main recipe, custom methods, step editing</td></tr>
+<tr><td>Settings</td><td class="k1">Easy / Pro switch, units, theme and font, bell, voice</td><td class="k2">Short list, one line each</td><td class="k3">Screen layout lock, data warning toggles, backup (moved under "More")</td></tr>
+</table></div>
+</body></html>

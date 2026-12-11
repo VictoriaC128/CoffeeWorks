@@ -18,7 +18,7 @@ import { PRESET_WATER_PROFILES } from '../data/presetWater';
 import { DEFAULT_RECIPES } from '../data/defaultRecipes';
 import { COFFEE_DRINKS_CATALOG } from '../data/coffeeDrinksCatalog';
 import { loadKey, saveKey } from '../platform/storage';
-import { nextFreeName } from '../brew/names';
+import { nextFreeName, stripToolTags } from '../brew/names';
 
 interface CoffeeContextType {
   activeCategory: CoffeeCategory | 'all';
@@ -73,6 +73,7 @@ interface CoffeeContextType {
   addRecipe: (recipe: Omit<Recipe, 'id' | 'createdAt' | 'updatedAt'>) => Recipe;
   updateRecipe: (id: string, updates: Partial<Recipe>, createNewRevision?: boolean) => Recipe | void;
   deleteRecipe: (id: string) => void;
+  recipesUsing: (kind: 'bean' | 'gear' | 'water', id: string) => Recipe[];
   duplicateRecipe: (id: string, newTitle?: string) => Recipe;
 
   // Previous Tool Selections per Category (Start with previous selections)
@@ -222,7 +223,8 @@ export const CoffeeProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   });
 
   const [recipes, setRecipes] = useState<Recipe[]>(() => {
-    return loadKey(STORAGE_KEYS.RECIPES, DEFAULT_RECIPES);
+    // Notes used to carry "[Machine: …]" tags; tools live in Gear now, so clean them out once
+    return loadKey(STORAGE_KEYS.RECIPES, DEFAULT_RECIPES).map(r => (r.notes && /\[(Machine|Grinder|Portafilter|Shower Screen|Dripper|Paper): /.test(r.notes) ? { ...r, notes: stripToolTags(r.notes) } : r));
   });
 
   const [coffeeDrinks, setCoffeeDrinks] = useState<CoffeeDrinkRecipe[]>(() => {
@@ -345,8 +347,11 @@ export const CoffeeProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     setBeans(prev => prev.map(b => (b.id === id ? { ...b, ...updates } : b)));
   };
 
+  /** Removes the bean; recipes that used it brew with no bean (they never point at a missing one). */
   const deleteBean = (id: string) => {
     setBeans(prev => prev.filter(b => b.id !== id));
+    setRecipes(prev => prev.map(r => (r.beanId === id ? { ...r, beanId: undefined } : r)));
+    setSelectedRecipeForBrew(prev => (prev && prev.beanId === id ? { ...prev, beanId: undefined } : prev));
   };
 
   // Gear Actions
@@ -360,8 +365,11 @@ export const CoffeeProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     setGearProfiles(prev => prev.map(g => (g.id === id ? { ...g, ...updates } : g)));
   };
 
+  /** Removes the rig; its recipes fall back to their method's first rig. */
   const deleteGear = (id: string) => {
     setGearProfiles(prev => prev.filter(g => g.id !== id));
+    setRecipes(prev => prev.map(r => (r.gearId === id ? { ...r, gearId: undefined } : r)));
+    setSelectedRecipeForBrew(prev => (prev && prev.gearId === id ? { ...prev, gearId: undefined } : prev));
   };
 
   // Water Actions
@@ -375,8 +383,11 @@ export const CoffeeProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     setWaterProfiles(prev => prev.map(w => (w.id === id ? { ...w, ...updates } : w)));
   };
 
+  /** Removes the water profile; recipes that used it show No water. */
   const deleteWaterProfile = (id: string) => {
     setWaterProfiles(prev => prev.filter(w => w.id !== id));
+    setRecipes(prev => prev.map(r => (r.waterProfileId === id ? { ...r, waterProfileId: undefined } : r)));
+    setSelectedRecipeForBrew(prev => (prev && prev.waterProfileId === id ? { ...prev, waterProfileId: undefined } : prev));
   };
 
   const getFormattedDateTime = (d = new Date()) => {
@@ -520,9 +531,34 @@ export const CoffeeProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     }
   };
 
+  /**
+   * Removes the recipe. If it was a method's main recipe, the next recipe of that
+   * method takes over; if it was open on Brew, Brew moves to that method's main recipe.
+   */
   const deleteRecipe = (id: string) => {
-    setRecipes(prev => prev.filter(r => r.id !== id));
+    const gone = recipes.find(r => r.id === id);
+    const rest = recipes.filter(r => r.id !== id);
+    setRecipes(rest);
+    if (!gone) return;
+    const cat = gone.category;
+    const mainId = userPreferences.defaultRecipePerCategory[cat];
+    const next = rest.find(r => r.category === cat);
+    if (mainId === id) {
+      setUserPreferences(prev => {
+        const map = { ...prev.defaultRecipePerCategory };
+        if (next) map[cat] = next.id; else delete map[cat];
+        return { ...prev, defaultRecipePerCategory: map };
+      });
+    }
+    if (selectedRecipeForBrew?.id === id) {
+      const main = (mainId !== id && rest.find(r => r.id === mainId)) || next || rest[0] || null;
+      setSelectedRecipeForBrew(main);
+    }
   };
+
+  /** How many recipes point at a bean, rig or water profile (for delete warnings). */
+  const recipesUsing = (kind: 'bean' | 'gear' | 'water', id: string) =>
+    recipes.filter(r => (kind === 'bean' ? r.beanId : kind === 'gear' ? r.gearId : r.waterProfileId) === id);
 
   const duplicateRecipe = (id: string, newTitle?: string) => {
     const original = recipes.find(r => r.id === id);
@@ -761,6 +797,7 @@ export const CoffeeProvider: React.FC<{ children: ReactNode }> = ({ children }) 
         addRecipe,
         updateRecipe,
         deleteRecipe,
+        recipesUsing,
         duplicateRecipe,
         updateLastUsedTools,
         getLastUsedTools,

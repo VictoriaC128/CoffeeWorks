@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Camera, ImagePlus, Pencil, Plus, ScanText, Trash2, X } from 'lucide-react';
 import { useCoffee } from '../context/CoffeeContext';
 import { Bean, RoastLevel, ProcessMethod } from '../types/coffee';
@@ -9,6 +9,7 @@ import { useLayout } from '../shell/LayoutContext';
 import { addPhoto, deletePhoto, photoSrc, PhotoSource } from '../platform/photos';
 import { canReadLabel, readLabel } from '../platform/ocr';
 import { LabelFields, parseLabel } from '../brew/labelParser';
+import { usedNote } from '../brew/names';
 
 const INPUT = 'w-full h-12 border border-rule bg-paper px-3 text-[15px] text-ink focus:border-ink';
 
@@ -81,8 +82,9 @@ const NoteChips: React.FC<{ label: string; notes: string[]; filled?: boolean }> 
   </div>
 );
 
-export const BeanCellar: React.FC = () => {
-  const { beans, addBean, updateBean, deleteBean } = useCoffee();
+/** formOnly: just the add/edit form (used by Easy mode's My coffee); onClose fires when it shuts. */
+export const BeanCellar: React.FC<{ formOnly?: { bean: Bean | null; camera?: boolean; onClose: () => void } }> = ({ formOnly }) => {
+  const { beans, addBean, updateBean, deleteBean, recipesUsing } = useCoffee();
   const { mode } = useLayout();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -296,8 +298,20 @@ export const BeanCellar: React.FC = () => {
 
   const tickedCount = found?.rows.filter(r => r.use).length ?? 0;
 
+  // Easy mode: open the form straight away, and tell the caller when it closes
+  const formWasOpen = useRef(false);
+  useEffect(() => {
+    if (formOnly) openForm(formOnly.bean);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!formOnly) return;
+    if (isModalOpen) formWasOpen.current = true;
+    else if (formWasOpen.current) formOnly.onClose();
+  }, [isModalOpen]); // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
-    <div className="px-4 sm:px-6 pb-6">
+    <div className={formOnly ? '' : 'px-4 sm:px-6 pb-6'}>
+      {!formOnly && (<>
       {/* Header band: full-bleed inside the page padding */}
       <header className="-mx-4 sm:-mx-6 mb-4 bg-ink text-paper px-4 sm:px-6 py-4 flex flex-wrap items-end gap-x-4 gap-y-3">
         <div className="min-w-0">
@@ -401,7 +415,7 @@ export const BeanCellar: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => {
-                      if (confirm(`Remove bean "${bean.name}"?`)) {
+                      if (confirm(`Remove bean "${bean.name}"?${usedNote(recipesUsing('bean', bean.id).length, 'No bean')}`)) {
                         deleteBean(bean.id);
                         deletePhoto(bean.photoPath);
                       }
@@ -417,6 +431,7 @@ export const BeanCellar: React.FC = () => {
           })}
         </div>
       )}
+      </>)}
 
       {/* Add / Edit sheet */}
       {isModalOpen && (

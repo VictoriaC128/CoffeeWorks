@@ -22,3 +22,14 @@ export function nextFreeName(name: string, all: { id: string; title: string }[],
   while (isNameTaken(`${base} ${n}`, all, exceptId)) n++;
   return `${base} ${n}`;
 }
+
+/** Extra line for a delete warning: "Used by 3 recipes. They will use No bean." */
+export function usedNote(count: number, fallback: string): string {
+  if (!count) return '';
+  return `\n\nUsed by ${count} recipe${count === 1 ? '' : 's'}. ${count === 1 ? 'It' : 'They'} will use ${fallback} instead.`;
+}
+
+/** Older versions appended "[Machine: …][Grinder: …]" to notes; tools now live in Gear. */
+export function stripToolTags(notes: string): string {
+  return notes.replace(/\s*\[(Machine|Grinder|Portafilter|Shower Screen|Dripper|Paper): [^\]]*\]/g, '').trim();
+}

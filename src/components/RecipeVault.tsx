@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Layers, Plus, Search, Settings, X } from 'lucide-react';
 import { useCoffee } from '../context/CoffeeContext';
 import { CoffeeCategory, Recipe } from '../types/coffee';
@@ -12,15 +12,32 @@ interface Props {
   onLaunchBrew: (recipe: Recipe) => void;
   onOpenSetup?: () => void;
   onOpenGear?: (c: CoffeeCategory) => void;
+  onOpenBeans?: () => void;
 }
 
-export const RecipeVault: React.FC<Props> = ({ onLaunchBrew, onOpenSetup, onOpenGear }) => {
-  const { recipes, activeCategory, setActiveCategory } = useCoffee();
+export const RecipeVault: React.FC<Props> = ({ onLaunchBrew, onOpenSetup, onOpenGear, onOpenBeans }) => {
+  const { recipes } = useCoffee();
+  // Filtering the list never changes what is on Brew (a running brew is never switched from here)
+  const [activeCategory, setActiveCategory] = useState<CoffeeCategory | 'all'>('all');
 
   const [searchQuery, setSearchQuery] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [recipeToEdit, setRecipeToEdit] = useState<Recipe | null>(null);
   const [methodsOpen, setMethodsOpen] = useState(false);
+  // After Save: back on the list, scrolled to the recipe, briefly highlighted
+  const [saved, setSaved] = useState<null | { id: string; name: string }>(null);
+  useEffect(() => {
+    if (!saved) return;
+    const t1 = window.setTimeout(() => document.getElementById(`recipe-${saved.id}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 60);
+    const t2 = window.setTimeout(() => setSaved(null), 2800);
+    return () => { window.clearTimeout(t1); window.clearTimeout(t2); };
+  }, [saved]);
+  const handleSaved = (id: string, name: string) => {
+    const r = recipes.find(x => x.id === id);
+    setSearchQuery('');
+    if (activeCategory !== 'all' && r && r.category !== activeCategory) setActiveCategory('all');
+    setSaved({ id, name });
+  };
 
   // Filter recipes by Category and Search Query
   const filteredRecipes = recipes.filter(r => {
@@ -115,7 +132,9 @@ export const RecipeVault: React.FC<Props> = ({ onLaunchBrew, onOpenSetup, onOpen
       {filteredRecipes.length > 0 ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 gap-4 pb-6">
           {filteredRecipes.map(recipe => (
-            <RecipeCard key={recipe.id} recipe={recipe} onEdit={handleEdit} onLaunchBrew={onLaunchBrew} />
+            <div key={recipe.id} id={`recipe-${recipe.id}`} className={`transition-[outline-color] duration-700 outline outline-[3px] outline-offset-2 ${saved?.id === recipe.id ? 'outline-flow' : 'outline-transparent'}`}>
+              <RecipeCard recipe={recipe} onEdit={handleEdit} onLaunchBrew={onLaunchBrew} />
+            </div>
           ))}
         </div>
       ) : (
@@ -132,7 +151,14 @@ export const RecipeVault: React.FC<Props> = ({ onLaunchBrew, onOpenSetup, onOpen
       )}
 
       {/* Recipe Create/Edit Modal */}
-      <RecipeModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} recipeToEdit={recipeToEdit} onOpenGear={onOpenGear ? (c) => { setIsModalOpen(false); onOpenGear(c); } : undefined} />
+      <RecipeModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} recipeToEdit={recipeToEdit} onSaved={handleSaved}
+        onOpenBeans={onOpenBeans ? () => { setIsModalOpen(false); onOpenBeans(); } : undefined}
+        onOpenGear={onOpenGear ? (c) => { setIsModalOpen(false); onOpenGear(c); } : undefined} />
+      {saved && (
+        <div role="status" className="fixed left-1/2 -translate-x-1/2 bottom-[calc(var(--safe-bottom)+88px)] z-50 bg-ink text-paper px-4 py-2.5 text-[14px] font-bold max-w-[92vw] text-center">
+          Saved {saved.name} ✓
+        </div>
+      )}
       {methodsOpen && <BrewMethodsSheet onClose={() => setMethodsOpen(false)} onOpenGear={onOpenGear ? (c) => { setMethodsOpen(false); onOpenGear(c); } : undefined} />}
     </div>
   );

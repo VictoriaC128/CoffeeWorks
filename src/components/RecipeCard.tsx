@@ -49,7 +49,7 @@ export const RecipeCard: React.FC<Props> = ({ recipe, onEdit, onLaunchBrew }) =>
 
   const handleDelete = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (confirm(`Delete recipe "${recipe.title}"?`)) {
+    if (confirm(`Delete recipe "${recipe.title}"?${isDefault ? `\n\nIt is the main recipe for ${mode.label}; the next ${mode.label} recipe takes over.` : ''}`)) {
       deleteRecipe(recipe.id);
     }
   };
