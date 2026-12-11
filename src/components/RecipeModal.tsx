@@ -6,8 +6,12 @@ import { SmartDropdownWithOthers } from './SmartDropdownWithOthers';
 import { Btn, Sheet } from '../brew/ui';
 import { MODES } from '../brew/modes';
 import { MethodEditor } from './BrewMethods';
-import { isNameTaken, nextFreeName } from '../brew/names';
+import { isNameTaken, nextFreeName, stripToolTags } from '../brew/names';
 import { defaultPrep } from '../brew/steps';
+import { freshness } from '../brew/model';
+import { useSettings } from '../settings/SettingsContext';
+import * as F from '../settings/format';
+import { UnitInput } from './UnitInput';
 import {
   ESPRESSO_MACHINE_OPTIONS,
   ESPRESSO_BASKET_OPTIONS,
@@ -30,9 +34,16 @@ interface Props {
   recipeToEdit?: Recipe | null;
   /** Open Gear at a method's tools */
   onOpenGear?: (c: CoffeeCategory) => void;
+  /** Open Beans to add a bean */
+  onOpenBeans?: () => void;
+  /** Called after a save with the saved recipe's id and name */
+  onSaved?: (id: string, name: string) => void;
 }
 
-export const RecipeModal: React.FC<Props> = ({ isOpen, onClose, recipeToEdit, onOpenGear }) => {
+export const RecipeModal: React.FC<Props> = ({ isOpen, onClose, recipeToEdit, onOpenGear, onOpenBeans, onSaved }) => {
+  const { settings } = useSettings();
+  const u = settings.units;
+  const titleRef = React.useRef<HTMLInputElement>(null);
   const {
     beans,
     waterProfiles,
@@ -54,7 +65,7 @@ export const RecipeModal: React.FC<Props> = ({ isOpen, onClose, recipeToEdit, on
   const [newMethodOpen, setNewMethodOpen] = useState(false);
   const [beanId, setBeanId] = useState<string>('');
   const [waterProfileId, setWaterProfileId] = useState<string>('');
-  const [saveAsNewRevision, setSaveAsNewRevision] = useState<boolean>(true);
+  const [saveAsNewRevision, setSaveAsNewRevision] = useState<boolean>(false);
 
   // Equipment & Tools
   const [machineModel, setMachineModel] = useState<string>('Lelit Bianca V3');
@@ -203,10 +214,10 @@ export const RecipeModal: React.FC<Props> = ({ isOpen, onClose, recipeToEdit, on
       setPreInfusionSeconds(recipeToEdit.preInfusionSeconds || 0);
       setTargetTotalTimeSeconds(recipeToEdit.targetTotalTimeSeconds);
       setTargetTdsPercent(recipeToEdit.targetTdsPercent);
-      setNotes(recipeToEdit.notes || '');
+      setNotes(stripToolTags(recipeToEdit.notes || ''));
       setPourStages(recipeToEdit.pourStages || []);
       setIsDefault(userPreferences.defaultRecipePerCategory[recipeToEdit.category] === recipeToEdit.id);
-      setSaveAsNewRevision(true);
+      setSaveAsNewRevision(false);
 
       if (recipeToEdit.basketSpec) {
         setBasketBrand(recipeToEdit.basketSpec.brand);
@@ -221,7 +232,7 @@ export const RecipeModal: React.FC<Props> = ({ isOpen, onClose, recipeToEdit, on
       setCategory(startingCat);
       setMethodId(undefined);
       setGearId('');
-      setBeanId(beans[0]?.id || '');
+      setBeanId('');
       setWaterProfileId(waterProfiles[0]?.id || '');
       setPreInfusionSeconds(5);
       setTargetTotalTimeSeconds(30);
@@ -229,7 +240,7 @@ export const RecipeModal: React.FC<Props> = ({ isOpen, onClose, recipeToEdit, on
       setNotes('');
       setPourStages([]);
       setIsDefault(false);
-      setSaveAsNewRevision(true);
+      setSaveAsNewRevision(false);
       applyPreviousSelectionsForCategory(startingCat);
     }
   }, [recipeToEdit, isOpen]);
@@ -269,7 +280,12 @@ export const RecipeModal: React.FC<Props> = ({ isOpen, onClose, recipeToEdit, on
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || nameTaken) return;
+    // Never block silently: show what needs fixing
+    if (!title.trim() || nameTaken) {
+      titleRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      titleRef.current?.focus();
+      return;
+    }
 
     const basketSpec: BasketSpec | undefined =
       (category === 'espresso' || category === 'manual_lever') && basketBrand && basketBrand !== 'N/A'
@@ -306,15 +322,8 @@ export const RecipeModal: React.FC<Props> = ({ isOpen, onClose, recipeToEdit, on
       portafilter: undefined,
       showerScreen: undefined,
       isDefault,
-      notes: `${notes} ${machineModel && machineModel !== 'N/A' ? `[Machine: ${machineModel}]` : ''} ${grinderModel && grinderModel !== 'N/A' ? `[Grinder: ${grinderModel}]` : ''} ${
-        portafilter && portafilter !== 'N/A' ? `[Portafilter: ${portafilter}]` : ''
-      } ${
-        showerScreen && showerScreen !== 'N/A' ? `[Shower Screen: ${showerScreen}]` : ''
-      } ${
-        category === 'filter'
-          ? `${dripperModel && dripperModel !== 'N/A' ? `[Dripper: ${dripperModel}]` : ''} ${filterPaperType && filterPaperType !== 'N/A' ? `[Paper: ${filterPaperType}]` : ''}`
-          : ''
-      }`.trim(),
+      // Tools come from Gear, so notes are only the barista's own words
+      notes: stripToolTags(notes),
       tags: [category.replace('_', ' ')],
     };
 
@@ -341,16 +350,20 @@ export const RecipeModal: React.FC<Props> = ({ isOpen, onClose, recipeToEdit, on
       grindMicrons,
     });
 
+    let savedId: string;
     if (recipeToEdit) {
       const saved = updateRecipe(recipeToEdit.id, recipeData, saveAsNewRevision);
+      savedId = saveAsNewRevision && saved ? saved.id : recipeToEdit.id;
       // A revision is a new recipe: point the method at it, not at the old version
-      if (isDefault) setDefaultRecipeForCategory(category, saveAsNewRevision && saved ? saved.id : recipeToEdit.id);
+      if (isDefault) setDefaultRecipeForCategory(category, savedId);
     } else {
       const created = addRecipe(recipeData);
+      savedId = created.id;
       if (isDefault) setDefaultRecipeForCategory(category, created.id);
     }
 
     onClose();
+    onSaved?.(savedId, title.trim());
   };
 
   // Recommended tamper calculation
@@ -460,6 +473,7 @@ export const RecipeModal: React.FC<Props> = ({ isOpen, onClose, recipeToEdit, on
             <label htmlFor="recipe-title" className="label-caps block mb-1.5">Recipe title</label>
             <input
               id="recipe-title"
+              ref={titleRef}
               type="text"
               required
               placeholder="e.g. Morning slayer-profile shot"
@@ -490,9 +504,38 @@ export const RecipeModal: React.FC<Props> = ({ isOpen, onClose, recipeToEdit, on
           </label>
         </div>
 
-        {/* Rig (tools live in Gear) & water */}
-        {section('Rig & water',
+        {/* Bean, rig (tools live in Gear) & water */}
+        {section('Bean, rig & water',
           <div className="flex flex-col gap-4">
+            <div>
+              <div className="label-caps mb-1.5" id="recipe-bean-label">Bean · from your Beans</div>
+              <div role="radiogroup" aria-labelledby="recipe-bean-label" className="border border-ink max-h-[260px] overflow-y-auto">
+                {[{ id: '', name: 'No bean', sub: 'Brew without a bean set' }, ...beans.map(b => {
+                  const fr = freshness(b);
+                  return { id: b.id, name: b.name, sub: [b.roaster, fr.days !== undefined ? `${fr.days} d off roast` : '', fr.words].filter(Boolean).join(' · '), state: fr.state };
+                })].map((b: { id: string; name: string; sub: string; state?: string }) => {
+                  const on = beanId === b.id;
+                  return (
+                    <button key={b.id || 'none'} type="button" role="radio" aria-checked={on} onClick={() => setBeanId(b.id)}
+                      className={`w-full min-h-[52px] px-3 py-2 flex items-center gap-3 text-left border-b border-rule last:border-b-0 ${on ? 'bg-ink text-paper' : ''}`}>
+                      <i className={`w-4 h-4 shrink-0 border-[1.5px] ${on ? 'border-paper bg-paper' : 'border-ink'}`} aria-hidden />
+                      <span className="min-w-0 flex-1">
+                        <b className="block text-[14.5px] leading-tight truncate">{b.name}</b>
+                        <span className={`block text-[12.5px] leading-tight mt-0.5 ${on ? 'opacity-80' : 'text-mute'}`}>
+                          {b.state && <i className={`inline-block w-2 h-2 mr-1.5 align-middle ${b.state === 'peak' ? 'bg-ok' : b.state === 'resting' ? (on ? 'border border-paper' : 'border border-ink') : 'bg-bad'}`} aria-hidden />}
+                          {b.sub}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              {onOpenBeans && (
+                <button type="button" onClick={onOpenBeans} className="mt-2 min-h-[44px] px-3 border border-ink text-[13px] font-bold flex items-center gap-1.5">
+                  <Plus className="w-4 h-4" aria-hidden /> Add bean in Beans
+                </button>
+              )}
+            </div>
             <label className="block">
               <span className="label-caps block mb-1.5">Rig · from your Gear</span>
               <select value={gearId} onChange={e => setGearId(e.target.value)} className={fieldCls}>
@@ -537,41 +580,16 @@ export const RecipeModal: React.FC<Props> = ({ isOpen, onClose, recipeToEdit, on
           <div className="space-y-4">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-3 gap-y-4">
               <div>
-                <label htmlFor="recipe-dose" className="label-caps block mb-1.5">Dose in (g)</label>
-                <input
-                  id="recipe-dose"
-                  type="number"
-                  inputMode="decimal"
-                  step="0.1"
-                  required
-                  value={doseGrams}
-                  onChange={e => setDoseGrams(parseFloat(e.target.value) || 0)}
-                  className={numCls}
-                />
+                <label htmlFor="recipe-dose" className="label-caps block mb-1.5">Dose in ({F.coffee(0, u).unit})</label>
+                <UnitInput id="recipe-dose" value={doseGrams} show={n => F.coffee(n, u).value} parse={s => F.parseCoffee(s, u)} onValue={setDoseGrams} className={numCls} />
               </div>
               <div>
-                <label htmlFor="recipe-yield" className="label-caps block mb-1.5">Yield out (g)</label>
-                <input
-                  id="recipe-yield"
-                  type="number"
-                  inputMode="decimal"
-                  step="0.5"
-                  required
-                  value={yieldGrams}
-                  onChange={e => setYieldGrams(parseFloat(e.target.value) || 0)}
-                  className={numCls}
-                />
+                <label htmlFor="recipe-yield" className="label-caps block mb-1.5">{isPressure || category === 'moka_stovetop' ? 'Yield out' : 'Water'} ({F.scale(0, u, !(isPressure || category === 'moka_stovetop')).unit})</label>
+                <UnitInput id="recipe-yield" value={yieldGrams} show={n => F.scale(n, u, !(isPressure || category === 'moka_stovetop')).value} parse={s => F.parseScale(s, u, !(isPressure || category === 'moka_stovetop'))} onValue={setYieldGrams} className={numCls} />
               </div>
               <div>
-                <label htmlFor="recipe-temp" className="label-caps block mb-1.5">Water temp (°C)</label>
-                <input
-                  id="recipe-temp"
-                  type="number"
-                  inputMode="decimal"
-                  value={waterTempC}
-                  onChange={e => setWaterTempC(parseFloat(e.target.value) || 0)}
-                  className={numCls}
-                />
+                <label htmlFor="recipe-temp" className="label-caps block mb-1.5">Water temp ({F.temp(0, u).unit})</label>
+                <UnitInput id="recipe-temp" value={waterTempC} show={n => F.temp(n, u).value} parse={s => F.parseTemp(s, u)} onValue={setWaterTempC} className={numCls} />
               </div>
               <div>
                 <label htmlFor="recipe-time" className="label-caps block mb-1.5">Target time (s)</label>
@@ -649,18 +667,10 @@ export const RecipeModal: React.FC<Props> = ({ isOpen, onClose, recipeToEdit, on
                     <div className="basis-full sm:basis-auto pl-9 sm:pl-0 flex items-center gap-3">
                       <label className="flex items-center gap-1.5 text-[13px] text-mute font-semibold">
                         To
-                        <input
-                          type="number"
-                          inputMode="decimal"
-                          value={stage.targetWeightGrams}
-                          onChange={e => {
-                            const updated = [...pourStages];
-                            updated[idx].targetWeightGrams = parseFloat(e.target.value) || 0;
-                            setPourStages(updated);
-                          }}
-                          className="w-20 h-11 bg-paper border border-rule px-2 text-right text-[16px] font-bold num text-ink"
-                        />
-                        g
+                        <UnitInput value={stage.targetWeightGrams} show={n => F.water(n, u).value} parse={s => F.parseWater(s, u)}
+                          onValue={n => { const updated = [...pourStages]; updated[idx] = { ...updated[idx], targetWeightGrams: n }; setPourStages(updated); }}
+                          className="w-20 h-11 bg-paper border border-rule px-2 text-right text-[16px] font-bold num text-ink" />
+                        {F.water(0, u).unit}
                       </label>
                       <label className="flex items-center gap-1.5 text-[13px] text-mute font-semibold">
                         At
@@ -710,12 +720,18 @@ export const RecipeModal: React.FC<Props> = ({ isOpen, onClose, recipeToEdit, on
             <input
               type="checkbox"
               checked={saveAsNewRevision}
-              onChange={e => setSaveAsNewRevision(e.target.checked)}
+              onChange={e => {
+                const on = e.target.checked;
+                setSaveAsNewRevision(on);
+                // A revision is a separate recipe: suggest the next free numbered name
+                if (on && title.trim() === recipeToEdit.title) setTitle(nextFreeName(recipeToEdit.title, recipes));
+                if (!on && title.trim() === nextFreeName(recipeToEdit.title, recipes)) setTitle(recipeToEdit.title);
+              }}
               className={`${checkCls} mt-0.5`}
             />
             <span>
-              <b className="block text-[14px]">Save as a new dated revision</b>
-              <span className="text-[13px] text-mute">Keeps the original recipe as it is and saves this as a separate, time-stamped entry.</span>
+              <b className="block text-[14px]">Save as a new revision</b>
+              <span className="text-[13px] text-mute">Keeps the original as it is and saves this as a separate recipe with its own name. Leave unticked to update this recipe.</span>
             </span>
           </label>
         )}
@@ -730,3 +746,4 @@ export const RecipeModal: React.FC<Props> = ({ isOpen, onClose, recipeToEdit, on
     </Sheet>
   );
 };
+

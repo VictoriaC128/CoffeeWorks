@@ -98,6 +98,17 @@ export function beanAgeDays(bean?: Bean): number | undefined {
   return Number.isFinite(d) && d >= 0 ? d : undefined;
 }
 
+export type FreshState = 'resting' | 'peak' | 'past';
+/** Freshness from the roast date: resting until the bean's degassing days, peak to day 45, then past peak. */
+export function freshness(bean?: Bean): { days?: number; state?: FreshState; words: string } {
+  const days = beanAgeDays(bean);
+  if (days === undefined) return { words: bean ? 'No roast date' : '' };
+  const ideal = bean?.degassingDaysIdeal ?? 7;
+  if (days < ideal) return { days, state: 'resting', words: `Resting · ready in ${ideal - days} d` };
+  if (days <= 45) return { days, state: 'peak', words: days <= 21 ? 'Fresh · best now' : 'Good · drink soon' };
+  return { days, state: 'past', words: 'Getting old · past its best' };
+}
+
 /** Scale step weights when the barista changes the water/yield for this brew. */
 export function scaleSteps(steps: BrewStep[], factor: number): BrewStep[] {
   if (Math.abs(factor - 1) < 0.001) return steps;

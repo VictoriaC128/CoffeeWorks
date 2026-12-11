@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { CoffeeProvider, useCoffee } from './context/CoffeeContext';
-import { SettingsProvider } from './settings/SettingsContext';
+import { SettingsProvider, useSettings } from './settings/SettingsContext';
+import { EasyApp } from './easy/EasyApp';
 import { LayoutProvider } from './shell/LayoutContext';
 import { AppShell, Tab } from './shell/AppShell';
 import { BrewStation, BrewState } from './brew/BrewStation';
@@ -61,6 +62,7 @@ const MainContent: React.FC = () => {
   };
 
   const onState = useCallback((s: BrewState) => setBrewState(s), []);
+  const { settings } = useSettings();
 
   /** Open Gear scrolled to one method's tools. */
   const openGear = useCallback((c: CoffeeCategory) => {
@@ -68,12 +70,21 @@ const MainContent: React.FC = () => {
     setGearFocus(c);
   }, [go]);
 
+  if (settings.mode === 'easy') {
+    return (
+      <>
+        <EasyApp onOpenSetup={() => setIsOnboardingOpen(true)} />
+        <OnboardingModal isOpen={isOnboardingOpen} onClose={() => setIsOnboardingOpen(false)} />
+      </>
+    );
+  }
+
   return (
     <AppShell tab={tab} onTab={go} onDriver={handleDriver} brewState={brewState}>
       <BrewStation visible={tab === 'brew'} onState={onState} onGoTo={go} onOpenGear={openGear} />
       {tab !== 'brew' && (
         <div className="pb-safe">
-          {tab === 'recipes' && <RecipeVault onLaunchBrew={handleLaunchBrew} onOpenSetup={() => setIsOnboardingOpen(true)} onOpenGear={openGear} />}
+          {tab === 'recipes' && <RecipeVault onLaunchBrew={handleLaunchBrew} onOpenSetup={() => setIsOnboardingOpen(true)} onOpenGear={openGear} onOpenBeans={() => go('beans')} />}
           {tab === 'drinks' && <DrinkLab onLaunchBrew={handleLaunchBrewFromDrink} />}
           {tab === 'kopi' && <KopiCalculator />}
           {tab === 'beans' && <BeanCellar />}
