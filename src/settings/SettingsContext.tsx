@@ -28,7 +28,14 @@ export interface AppSettings {
   stepBell: boolean;
   /** Warn before voice control uses mobile data */
   voiceDataWarning: boolean;
+  /** Bottom bar shortcuts, in order (More is always added on the right). "tab:recipes", "method:espresso", "custom:<id>" */
+  bottomBar: string[];
+  /** The one-time "you can customise this bar" tip has been shown */
+  seenBarTip: boolean;
 }
+
+export const MAX_SHORTCUTS = 4;
+export const DEFAULT_BOTTOM_BAR = ['tab:brew', 'tab:recipes', 'tab:kopi', 'tab:beans'];
 
 export const DEFAULT_SETTINGS: AppSettings = {
   mode: 'pro',
@@ -38,6 +45,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   units: { coffee: 'g', water: 'ml', temp: 'c', hardness: 'ppm', flow: 'gs', grind: 'dial', time: 'ms' },
   stepBell: true,
   voiceDataWarning: true,
+  bottomBar: DEFAULT_BOTTOM_BAR,
+  seenBarTip: false,
 };
 
 export const THEMES: { id: ThemeId; name: string; note: string; dark: boolean; swatch: [string, string] }[] = [
@@ -63,18 +72,28 @@ interface SettingsCtx {
   setLayout: (l: LayoutPref) => void;
   setMode: (m: AppMode) => void;
   setUnit: <K extends keyof Units>(key: K, value: Units[K]) => void;
-  setFlag: (key: 'stepBell' | 'voiceDataWarning', value: boolean) => void;
+  setFlag: (key: 'stepBell' | 'voiceDataWarning' | 'seenBarTip', value: boolean) => void;
+  setBottomBar: (ids: string[]) => void;
+  /** Restore settings from a backup (keeps anything the backup lacks). */
+  replaceSettings: (saved: Partial<AppSettings>) => void;
   resetSettings: () => void;
 }
 
 const KEY = 'coffeeworks_settings_v1';
+
+function merge(saved: Partial<AppSettings>): AppSettings {
+  const bar = Array.isArray(saved.bottomBar) ? saved.bottomBar.filter((x) => typeof x === 'string').slice(0, MAX_SHORTCUTS) : [];
+  return {
+    ...DEFAULT_SETTINGS,
+    ...saved,
+    units: { ...DEFAULT_SETTINGS.units, ...(saved.units || {}) },
+    bottomBar: bar.length ? bar : DEFAULT_BOTTOM_BAR,
+  };
+}
 const Ctx = createContext<SettingsCtx | undefined>(undefined);
 
 export const SettingsProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [settings, setSettings] = useState<AppSettings>(() => {
-    const saved = loadKey<Partial<AppSettings>>(KEY, {});
-    return { ...DEFAULT_SETTINGS, ...saved, units: { ...DEFAULT_SETTINGS.units, ...(saved.units || {}) } };
-  });
+  const [settings, setSettings] = useState<AppSettings>(() => merge(loadKey<Partial<AppSettings>>(KEY, {})));
 
   useEffect(() => {
     saveKey(KEY, JSON.stringify(settings));
@@ -98,7 +117,9 @@ export const SettingsProvider: React.FC<{ children: ReactNode }> = ({ children }
     setMode: (mode) => setSettings((s) => ({ ...s, mode })),
     setUnit: (key, value) => setSettings((s) => ({ ...s, units: { ...s.units, [key]: value } })),
     setFlag: (key, value) => setSettings((s) => ({ ...s, [key]: value })),
-    resetSettings: () => setSettings((s) => ({ ...DEFAULT_SETTINGS, mode: s.mode })),
+    replaceSettings: (saved) => setSettings(() => merge(saved)),
+    setBottomBar: (ids) => setSettings((s) => ({ ...s, bottomBar: ids.slice(0, MAX_SHORTCUTS) })),
+    resetSettings: () => setSettings((s) => ({ ...DEFAULT_SETTINGS, mode: s.mode, seenBarTip: s.seenBarTip })),
   }), [settings]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

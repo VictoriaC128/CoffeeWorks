@@ -19,6 +19,7 @@ import { DEFAULT_RECIPES } from '../data/defaultRecipes';
 import { COFFEE_DRINKS_CATALOG } from '../data/coffeeDrinksCatalog';
 import { loadKey, saveKey } from '../platform/storage';
 import { nextFreeName, stripToolTags } from '../brew/names';
+import { useSettings } from '../settings/SettingsContext';
 
 interface CoffeeContextType {
   activeCategory: CoffeeCategory | 'all';
@@ -235,6 +236,7 @@ export const CoffeeProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     return loadKey(STORAGE_KEYS.SESSIONS, []);
   });
 
+  const appSettings = useSettings();
   const [customMethods, setCustomMethods] = useState<CustomMethod[]>(() => loadKey(STORAGE_KEYS.METHODS, [] as CustomMethod[]));
 
   const [selectedRecipeForBrew, setSelectedRecipeForBrew] = useState<Recipe | null>(() => {
@@ -724,6 +726,7 @@ export const CoffeeProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       coffeeDrinks,
       sessions,
       customMethods,
+      settings: appSettings.settings,
     };
     return JSON.stringify(data, null, 2);
   };
@@ -740,6 +743,7 @@ export const CoffeeProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       if (data.coffeeDrinks) setCoffeeDrinks(data.coffeeDrinks);
       if (data.sessions) setSessions(data.sessions);
       if (data.customMethods) setCustomMethods(data.customMethods);
+      if (data.settings && typeof data.settings === 'object') appSettings.replaceSettings(data.settings);
       return true;
     } catch (e) {
       console.error('Failed to import JSON data:', e);

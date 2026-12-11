@@ -22,12 +22,14 @@ const MainContent: React.FC = () => {
   const [tab, setTab] = useState<Tab>('brew');
   const [brewState, setBrewState] = useState<BrewState>('ready');
   const [gearFocus, setGearFocus] = useState<CoffeeCategory | undefined>(undefined);
+  const [settingsFocus, setSettingsFocus] = useState<string | undefined>(undefined);
   const { setSelectedRecipeForBrew, selectedRecipeForBrew, userPreferences, recipes } = useCoffee();
   const [isOnboardingOpen, setIsOnboardingOpen] = useState<boolean>(!userPreferences.hasCompletedOnboarding);
 
   const go = useCallback((t: Tab) => {
     setTab(t);
     setGearFocus(undefined);
+    setSettingsFocus(undefined);
     document.querySelector('main')?.scrollTo({ top: 0 });
   }, []);
 
@@ -51,15 +53,25 @@ const MainContent: React.FC = () => {
   };
 
   const [pendingSwitch, setPendingSwitch] = useState<Recipe | null>(null);
-  const handleDriver = (c: CoffeeCategory) => {
-    const id = userPreferences.defaultRecipePerCategory[c];
-    const r = recipes.find((x) => x.id === id) || recipes.find((x) => x.category === c);
+  const switchTo = (r: Recipe | undefined) => {
     go('brew');
     if (!r || r.id === selectedRecipeForBrew?.id) return;
     // A brew in progress is never dropped silently: ask first
     if (brewState !== 'ready') setPendingSwitch(r);
     else setSelectedRecipeForBrew(r);
   };
+  const handleDriver = (c: CoffeeCategory) => {
+    const id = userPreferences.defaultRecipePerCategory[c];
+    switchTo(recipes.find((x) => x.id === id) || recipes.find((x) => x.category === c));
+  };
+  /** One of the user's own methods: its parent's main recipe if it uses this method, else its first recipe. */
+  const handleMethod = (methodId: string) => {
+    const own = recipes.filter((x) => x.methodId === methodId);
+    if (own.some((x) => x.id === selectedRecipeForBrew?.id)) { go('brew'); return; }
+    const main = own.find((x) => x.id === userPreferences.defaultRecipePerCategory[x.category]);
+    switchTo(main || own[0]);
+  };
+  const customiseBar = useCallback(() => { go('settings'); setSettingsFocus('bottom-bar'); }, [go]);
 
   const onState = useCallback((s: BrewState) => setBrewState(s), []);
   const { settings } = useSettings();
@@ -80,7 +92,8 @@ const MainContent: React.FC = () => {
   }
 
   return (
-    <AppShell tab={tab} onTab={go} onDriver={handleDriver} brewState={brewState}>
+    <AppShell tab={tab} onTab={go} onDriver={handleDriver} onMethod={handleMethod} brewState={brewState}
+      tipReady={userPreferences.hasCompletedOnboarding && !isOnboardingOpen} onCustomiseBar={customiseBar}>
       <BrewStation visible={tab === 'brew'} onState={onState} onGoTo={go} onOpenGear={openGear} />
       {tab !== 'brew' && (
         <div className="pb-safe">
@@ -91,7 +104,7 @@ const MainContent: React.FC = () => {
           {tab === 'gear' && <GearLocker key={gearFocus ?? 'all'} focusCategory={gearFocus} />}
           {tab === 'water' && <WaterLab />}
           {tab === 'history' && <DialInHistory />}
-          {tab === 'settings' && <SettingsPage onOpenSetup={() => setIsOnboardingOpen(true)} />}
+          {tab === 'settings' && <SettingsPage key={settingsFocus ?? 'top'} focus={settingsFocus} onOpenSetup={() => setIsOnboardingOpen(true)} />}
         </div>
       )}
       <OnboardingModal isOpen={isOnboardingOpen} onClose={() => setIsOnboardingOpen(false)} />

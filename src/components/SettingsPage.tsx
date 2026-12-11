@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useSettings, THEMES, FONTS, Units } from '../settings/SettingsContext';
 import { useCoffee } from '../context/CoffeeContext';
 import { useLayout } from '../shell/LayoutContext';
@@ -6,6 +6,7 @@ import { Btn, Caps, Segmented } from '../brew/ui';
 import * as F from '../settings/format';
 import { InfoTip } from '../brew/InfoTip';
 import { ModePicker, Credits } from '../easy/ModePicker';
+import { BottomBarEditor } from './BottomBarEditor';
 
 const UNIT_ROWS: { key: keyof Units; label: string; options: { value: string; label: string }[] }[] = [
   { key: 'coffee', label: 'Coffee · dose & yield', options: [{ value: 'g', label: 'g' }, { value: 'oz', label: 'oz' }] },
@@ -23,7 +24,7 @@ const LAYOUT_NOTE = {
   full: 'Always the full layout with the mode rail. The screen stays sideways.',
 };
 
-export const SettingsPage: React.FC<{ onOpenSetup: () => void }> = ({ onOpenSetup }) => {
+export const SettingsPage: React.FC<{ onOpenSetup: () => void; focus?: string }> = ({ onOpenSetup, focus }) => {
   const { settings, setTheme, setFont, setLayout, setUnit, setFlag, resetSettings } = useSettings();
   const { exportDataAsJSON, importDataFromJSON, resetToDefaults } = useCoffee();
   const { mode } = useLayout();
@@ -32,6 +33,13 @@ export const SettingsPage: React.FC<{ onOpenSetup: () => void }> = ({ onOpenSetu
   const [importText, setImportText] = useState('');
   const [status, setStatus] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
+
+  // Opened from the bottom bar tip: jump straight to that section
+  useEffect(() => {
+    if (!focus) return;
+    const t = window.setTimeout(() => document.getElementById(`settings-${focus}`)?.scrollIntoView({ block: 'start' }), 60);
+    return () => window.clearTimeout(t);
+  }, [focus]);
 
   const flash = (s: string) => { setStatus(s); window.setTimeout(() => setStatus(''), 3500); };
 
@@ -104,6 +112,10 @@ export const SettingsPage: React.FC<{ onOpenSetup: () => void }> = ({ onOpenSetu
         <div className="px-5 sm:px-7 pb-6 min-w-0">
           {section('How much detail?', 'Easy is for beginners. Your recipes, beans and history stay the same in both.',
             <div className="mt-3 max-w-xl"><ModePicker /></div>)}
+
+          <div id="settings-bottom-bar" className="scroll-mt-2">
+            {section('Bottom bar', 'Up to 4 shortcuts, in your order. More always stays on the right.', <BottomBarEditor />)}
+          </div>
 
           {section('Units', 'Every screen uses these. You can still flip one on a single dial.',
             UNIT_ROWS.map((r) => (

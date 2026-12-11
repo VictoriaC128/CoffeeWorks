@@ -1,10 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { BookOpen, Bean, Coffee, Menu, Timer, X } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import { useCoffee } from '../context/CoffeeContext';
 import { CoffeeCategory } from '../types/coffee';
 import { MODES, ALL_MODES, lotFor } from '../brew/modes';
 import { useLayout } from './LayoutContext';
 import { onBack } from '../platform/native';
+import { useSettings } from '../settings/SettingsContext';
+import { Btn } from '../brew/ui';
+import { Shortcut, ShortcutIcon, useBarShortcuts } from './shortcuts';
 
 export type Tab = 'brew' | 'recipes' | 'drinks' | 'kopi' | 'beans' | 'gear' | 'water' | 'history' | 'settings';
 
@@ -13,6 +16,12 @@ interface Props {
   onTab: (t: Tab) => void;
   /** Brewing method tapped: load that method's main recipe and go to Brew. */
   onDriver: (c: CoffeeCategory) => void;
+  /** One of the user's own methods tapped on the bottom bar. */
+  onMethod: (methodId: string) => void;
+  /** The one-time bottom bar tip may show (setup is finished). */
+  tipReady?: boolean;
+  /** Tip's "Customise now": open Settings at the bottom bar section. */
+  onCustomiseBar?: () => void;
   brewState: 'ready' | 'running' | 'tasting';
   children: React.ReactNode;
 }
@@ -137,34 +146,64 @@ const SlimRail: React.FC<Props & { onMenu: () => void }> = ({ onDriver, onMenu, 
   );
 };
 
-/* Simple layout: bottom navigation bar */
-const TABS: { id: Tab | 'more'; label: string; icon: React.ElementType }[] = [
-  { id: 'brew', label: 'Brew', icon: Timer },
-  { id: 'recipes', label: 'Recipes', icon: BookOpen },
-  { id: 'kopi', label: 'Kopi', icon: Coffee },
-  { id: 'beans', label: 'Beans', icon: Bean },
-  { id: 'more', label: 'More', icon: Menu },
-];
-
-const BottomTabs: React.FC<{ tab: Tab; onTab: (t: Tab) => void; onMore: () => void }> = ({ tab, onTab, onMore }) => {
-  const inMore = !TABS.some((t) => t.id === tab);
+/* Simple layout: bottom navigation bar. The user picks up to 4 shortcuts; More is always last. */
+const BottomTabs: React.FC<Props & { onMore: () => void }> = ({ tab, onTab, onDriver, onMethod, onMore }) => {
+  const { settings } = useSettings();
+  const { selectedRecipeForBrew: sel } = useCoffee();
+  const items = useBarShortcuts(settings.bottomBar);
+  const hasCustom = (id?: string) => !!id && items.some((s) => s.methodId === id);
+  const isOn = (s: Shortcut) => {
+    if (tab !== 'brew') return s.tab === tab;
+    if (s.methodId) return sel?.methodId === s.methodId;
+    if (s.category) return sel?.category === s.category && !hasCustom(sel?.methodId);
+    return false;
+  };
+  // Brew lights up only when no method shortcut already shows where you are
+  const methodOn = items.some((s) => s.kind === 'method' && isOn(s));
+  const on = (s: Shortcut) => (s.tab === 'brew' ? tab === 'brew' && !methodOn : isOn(s));
+  const moreOn = !items.some(on);
+  const tap = (s: Shortcut) => {
+    if (s.methodId) onMethod(s.methodId);
+    else if (s.category) onDriver(s.category);
+    else if (s.tab) onTab(s.tab);
+  };
+  const cls = (active: boolean) =>
+    `h-16 min-w-0 px-1 flex flex-col items-center justify-center gap-1 text-[12px] ${active ? 'text-ink font-bold shadow-[inset_0_3px_0_rgb(var(--ink))]' : 'text-mute font-semibold'}`;
   return (
-    <nav className="shrink-0 border-t border-ink grid grid-cols-5 pb-safe bg-paper" aria-label="Sections">
-      {TABS.map(({ id, label, icon: Icon }) => {
-        const on = id === 'more' ? inMore : tab === id;
+    <nav className="shrink-0 border-t border-ink grid pb-safe bg-paper" style={{ gridTemplateColumns: `repeat(${items.length + 1}, minmax(0, 1fr))` }} aria-label="Shortcuts">
+      {items.map((s) => {
+        const active = on(s);
         return (
-          <button
-            key={id}
-            onClick={() => (id === 'more' ? onMore() : onTab(id as Tab))}
-            aria-current={on ? 'page' : undefined}
-            className={`h-16 flex flex-col items-center justify-center gap-1 text-[12px] ${on ? 'text-ink font-bold shadow-[inset_0_3px_0_rgb(var(--ink))]' : 'text-mute font-semibold'}`}
-          >
-            <Icon className="w-5 h-5" strokeWidth={on ? 2.4 : 1.8} />
-            {label}
+          <button key={s.id} onClick={() => tap(s)} aria-current={active ? 'page' : undefined} aria-label={s.full} className={cls(active)}>
+            <ShortcutIcon s={s} on={active} />
+            <span className="max-w-full truncate">{s.label}</span>
           </button>
         );
       })}
+      <button onClick={onMore} aria-current={moreOn ? 'page' : undefined} className={cls(moreOn)} data-bar-more>
+        <Menu className="w-5 h-5" strokeWidth={moreOn ? 2.4 : 1.8} />
+        More
+      </button>
     </nav>
+  );
+};
+
+/* One-time tip pointing at the bottom bar */
+const BarTip: React.FC<{ onDone: (customise: boolean) => void }> = ({ onDone }) => {
+  useEffect(() => onBack(() => { onDone(false); return true; }), [onDone]);
+  return (
+    <div className="fixed inset-0 z-40" role="dialog" aria-modal="true" aria-labelledby="bar-tip-title">
+      <button className="absolute inset-0 bg-scrim/40" aria-label="Close tip" onClick={() => onDone(false)} />
+      <div className="absolute left-3 right-3 bg-paper border-2 border-ink p-4" style={{ bottom: 'calc(4rem + 14px + env(safe-area-inset-bottom))' }}>
+        <h2 id="bar-tip-title" className="text-[18px] font-extrabold">Make this bar yours</h2>
+        <p className="text-[14.5px] leading-snug mt-1">Pick the shortcuts on this bar and their order in <b>Settings → Bottom bar</b>. Add a section like History, or a brewing method like Espresso to brew it in one tap. More always stays on the right.</p>
+        <div className="flex gap-2 mt-3">
+          <Btn className="flex-1" onClick={() => onDone(false)}>Got it</Btn>
+          <Btn variant="primary" className="flex-1" onClick={() => onDone(true)}>Customise now</Btn>
+        </div>
+        <span className="absolute -bottom-[11px] left-1/2 -translate-x-1/2 w-5 h-5 bg-paper border-r-2 border-b-2 border-ink rotate-45" aria-hidden />
+      </div>
+    </div>
   );
 };
 
@@ -211,13 +250,20 @@ export const AppShell: React.FC<Props> = (props) => {
   const { mode } = useLayout();
   const [menu, setMenu] = useState(false);
   const close = React.useCallback(() => setMenu(false), []);
+  const { settings, setFlag } = useSettings();
+  const { onCustomiseBar } = props;
+  const tipDone = React.useCallback((customise: boolean) => {
+    setFlag('seenBarTip', true);
+    if (customise) onCustomiseBar?.();
+  }, [setFlag, onCustomiseBar]);
 
   if (mode === 'simple') {
     return (
       <div className="h-[100dvh] flex flex-col bg-paper text-ink">
         <main className="flex-1 min-h-0 overflow-y-auto pt-safe pl-safe pr-safe">{props.children}</main>
-        <BottomTabs tab={props.tab} onTab={props.onTab} onMore={() => setMenu(true)} />
+        <BottomTabs {...props} onMore={() => setMenu(true)} />
         {menu && <MenuSheet {...props} onClose={close} />}
+        {props.tipReady && !settings.seenBarTip && !menu && <BarTip onDone={tipDone} />}
       </div>
     );
   }
