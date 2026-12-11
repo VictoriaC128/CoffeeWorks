@@ -18,6 +18,7 @@ import { PRESET_WATER_PROFILES } from '../data/presetWater';
 import { DEFAULT_RECIPES } from '../data/defaultRecipes';
 import { COFFEE_DRINKS_CATALOG } from '../data/coffeeDrinksCatalog';
 import { loadKey, saveKey } from '../platform/storage';
+import { nextFreeName } from '../brew/names';
 
 interface CoffeeContextType {
   activeCategory: CoffeeCategory | 'all';
@@ -429,6 +430,7 @@ export const CoffeeProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     const timestampStr = getFormattedDateTime();
     const newRecipe: Recipe = {
       ...recipeData,
+      title: nextFreeName(recipeData.title, recipes),
       id: `recipe-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
       createdAt: timestampStr,
       updatedAt: timestampStr,
@@ -468,7 +470,7 @@ export const CoffeeProvider: React.FC<{ children: ReactNode }> = ({ children }) 
         ...(original || {}),
         ...updates,
         id: `recipe-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
-        title: updates.title || `${original?.title || 'Recipe'} (Rev ${timestampStr})`,
+        title: nextFreeName(updates.title || original?.title || 'Recipe', recipes),
         createdAt: timestampStr,
         updatedAt: timestampStr,
       } as Recipe;
@@ -529,7 +531,7 @@ export const CoffeeProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     const forked: Recipe = {
       ...original,
       id: `recipe-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
-      title: newTitle || `${original.title} (Revision ${timestampStr})`,
+      title: nextFreeName(newTitle || original.title, recipes),
       isDefault: false,
       createdAt: timestampStr,
       updatedAt: timestampStr,

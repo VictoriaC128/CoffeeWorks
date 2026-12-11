@@ -1,16 +1,23 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useCoffee } from '../context/CoffeeContext';
 import { useLayout } from '../shell/LayoutContext';
 import { onBack } from '../platform/native';
-import { BrewModel, BrewSetup, scaleSteps, setupFrom } from './model';
+import { BrewModel, BrewSetup, choicesFromPrep, mergePrep, rigFor, scaleSteps, setupFrom } from './model';
 import { lotFor, methodLabel, modeFor } from './modes';
-import { stepsFor } from './steps';
+import { defaultPrep, stepsFor } from './steps';
 import { useBrewTimer, StepTime } from './useBrewTimer';
 import { RunningView } from './RunningView';
 import { PrepView } from './PrepView';
 import { StepEditor, SaveTarget } from './StepEditor';
 import { TasteView } from './TasteView';
-import { ChangeSheet, RecipePicker } from './Sheets';
+import { ChangeSheet, RecipePicker, RigSheet } from './Sheets';
+import { Sheet } from './ui';
+import { Check, RotateCcw } from 'lucide-react';
+import { useSettings } from '../settings/SettingsContext';
+import { ringDone, ringStep, unlockBell } from '../platform/bell';
+import { connection, listen, onConnectionChange, parseCommand, prepareVoice } from '../platform/voice';
+import { hapticTap } from '../platform/native';
+import { SaveRecipeSheet } from './SaveRecipe';
 import { BrewStep, CoffeeCategory, Recipe } from '../types/coffee';
 import { Btn } from './ui';
 
@@ -29,26 +36,111 @@ export const BrewStation: React.FC<{ visible: boolean; onState: (s: BrewState) =
   const recipe: Recipe | undefined = useMemo(() => {
     const sel = selectedRecipeForBrew;
     if (!sel) return recipes[0];
-    const live = recipes.find((r) => r.id === sel.id);
-    return live && live.title === sel.title && live.doseGrams === sel.doseGrams ? live : sel;
+    if (sel.isAdHoc) return sel;
+    return recipes.find((r) => r.id === sel.id) ?? sel;
   }, [recipes, selectedRecipeForBrew]);
 
-  const gear = gearProfiles.find((g) => g.id === recipe?.gearId);
   const method = customMethods.find((x) => x.id === recipe?.methodId);
-  const [setup, setSetupState] = useState<BrewSetup | null>(() => (recipe ? setupFrom(recipe, gear) : null));
+  const [setup, setSetupState] = useState<BrewSetup | null>(() => (recipe ? setupFrom(recipe, rigFor(recipe, gearProfiles, method)) : null));
   const [resetToken, setResetToken] = useState(0);
-  useEffect(() => { if (recipe) setSetupState(setupFrom(recipe, gearProfiles.find((g) => g.id === recipe.gearId))); }, [recipe?.id, resetToken]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (recipe) setSetupState(setupFrom(recipe, rigFor(recipe, gearProfiles, method))); }, [recipe?.id, resetToken]); // eslint-disable-line react-hooks/exhaustive-deps
   const setSetup = useCallback((fn: (s: BrewSetup) => BrewSetup) => setSetupState((s) => (s ? fn(s) : s)), []);
+  const gear = recipe ? rigFor(recipe, gearProfiles, method, setup?.gearId) : undefined;
+
+  // Gear edits (or picking another rig) show straight away: tool names come live
+  // from the rig, the user's Use/Skip choices are kept.
+  const gearSig = gear ? JSON.stringify(gear) : '';
+  useEffect(() => {
+    if (!recipe) return;
+    setSetup((s) => ({ ...s, gearId: gear?.id, prep: mergePrep(defaultPrep(recipe, gear), choicesFromPrep(s.prep)) }));
+  }, [gearSig]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [phase, setPhase] = useState<Phase>('brew');
-  const [overlay, setOverlay] = useState<null | 'change' | 'picker'>(null);
+  const [overlay, setOverlay] = useState<null | 'change' | 'picker' | 'rig'>(null);
+  const [restartAsk, setRestartAsk] = useState(false);
   const [finished, setFinished] = useState<{ stepTimes: StepTime[]; totalSec: number } | null>(null);
+  const [pendingSteps, setPendingSteps] = useState<BrewStep[] | null>(null);
 
   const baseSteps: BrewStep[] = recipe ? setup?.stepsOverride ?? stepsFor(recipe, method) : [];
   const steps = recipe && setup ? scaleSteps(baseSteps, setup.water / (recipe.yieldGrams || setup.water || 1)) : baseSteps;
   const timer = useBrewTimer(steps);
 
   const history = useMemo(() => (recipe ? sessions.filter((s) => s.recipeId === recipe.id) : []), [sessions, recipe]);
+
+  // ---- Restart ----
+  const doRestart = useCallback(() => { timer.reset(); setRestartAsk(false); }, [timer]);
+
+  // ---- Bells: one ring when a step ends, a double ring when the last step ends ----
+  const { settings, setFlag } = useSettings();
+  useEffect(() => {
+    const unlock = () => unlockBell();
+    window.addEventListener('pointerdown', unlock, { once: true });
+    return () => window.removeEventListener('pointerdown', unlock);
+  }, []);
+  const prevStep = useRef(timer.stepIndex);
+  useEffect(() => {
+    if (timer.started && timer.stepIndex > prevStep.current && settings.stepBell) ringStep();
+    prevStep.current = timer.stepIndex;
+  }, [timer.stepIndex, timer.started, settings.stepBell]);
+  const prevOver = useRef(false);
+  useEffect(() => {
+    if (timer.overtime && !prevOver.current && settings.stepBell) ringDone();
+    prevOver.current = timer.overtime;
+  }, [timer.overtime, settings.stepBell]);
+
+  // ---- Voice control ----
+  const [voiceOn, setVoiceOn] = useState(false);
+  const [voiceBusy, setVoiceBusy] = useState(false);
+  const [dataAsk, setDataAsk] = useState<null | 'cellular' | 'none'>(null);
+  const [dontAsk, setDontAsk] = useState(false);
+  const [heard, setHeard] = useState('');
+  const stopListening = useRef<null | (() => void)>(null);
+  const cellularOk = useRef(false);
+  const live = useRef({ timer, restartAsk, finish: () => {}, doRestart });
+  const flash = (msg: string) => { setHeard(msg); window.setTimeout(() => setHeard((h) => (h === msg ? '' : h)), 2600); };
+
+  const stopVoice = useCallback(() => { stopListening.current?.(); stopListening.current = null; setVoiceOn(false); }, []);
+  const beginVoice = useCallback(async () => {
+    setVoiceBusy(true);
+    const ok = await prepareVoice();
+    setVoiceBusy(false);
+    if (ok !== 'ok') { flash(ok === 'denied' ? 'Microphone permission is off. Turn it on in Android settings to use voice.' : 'Voice control isn’t available on this device.'); return; }
+    setVoiceOn(true);
+    flash('Listening: say “Start brew”, “Stop brew”, “Add 5 seconds”, “Next step” or “Restart”');
+    stopListening.current = listen((matches) => {
+      const cmd = parseCommand(matches);
+      const L = live.current;
+      if (!cmd) return;
+      hapticTap();
+      switch (cmd.kind) {
+        case 'start': L.timer.start(); flash('Heard: start brew ✓'); break;
+        case 'pause': L.timer.pause(); flash('Heard: stop brew · paused ✓'); break;
+        case 'finish': L.finish(); flash('Heard: finish brew ✓'); break;
+        case 'next': L.timer.next(); flash('Heard: next step ✓'); break;
+        case 'add': L.timer.addTime(cmd.seconds); flash(`Heard: add ${cmd.seconds} seconds ✓`); break;
+        case 'restart': setRestartAsk(true); flash('Heard: restart · say “Yes” to confirm'); break;
+        case 'yes': if (L.restartAsk) { L.doRestart(); flash('Restarted ✓ · say “Start brew” when ready'); } break;
+        case 'no': if (L.restartAsk) { setRestartAsk(false); flash('Keep brewing ✓'); } break;
+      }
+    });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const toggleVoice = useCallback(async () => {
+    if (voiceOn) { stopVoice(); return; }
+    const c = await connection();
+    if (c === 'none') { setDataAsk('none'); return; }
+    if (c === 'cellular' && settings.voiceDataWarning && !cellularOk.current) { setDataAsk('cellular'); return; }
+    void beginVoice();
+  }, [voiceOn, settings.voiceDataWarning, stopVoice, beginVoice]);
+
+  // Switched from Wi-Fi to mobile data mid-brew: pause voice and ask first
+  useEffect(() => onConnectionChange((c) => {
+    if (stopListening.current && c === 'cellular' && settings.voiceDataWarning && !cellularOk.current) {
+      stopVoice();
+      setDataAsk('cellular');
+    }
+  }), [settings.voiceDataWarning, stopVoice]);
+  useEffect(() => () => stopListening.current?.(), []);
 
   useEffect(() => {
     onState(phase === 'taste' ? 'tasting' : timer.started ? 'running' : 'ready');
@@ -90,7 +182,9 @@ export const BrewStation: React.FC<{ visible: boolean; onState: (s: BrewState) =
     timer,
     history,
     brewNumber: history.length + 1,
-    open: (v) => (v === 'change' || v === 'picker' ? setOverlay(v) : setPhase(v)),
+    open: (v) => (v === 'change' || v === 'picker' || v === 'rig' ? setOverlay(v) : setPhase(v)),
+    askRestart: () => setRestartAsk(true),
+    voice: { on: voiceOn, busy: voiceBusy, toggle: () => void toggleVoice() },
     finish: () => {
       const stepTimes = timer.finish();
       setFinished({ stepTimes, totalSec: timer.elapsedSec });
@@ -98,15 +192,17 @@ export const BrewStation: React.FC<{ visible: boolean; onState: (s: BrewState) =
     },
   };
 
+  live.current = { timer, restartAsk, finish: m.finish, doRestart };
+
   const saveSteps = (list: BrewStep[], target: SaveTarget) => {
     if (target === 'once') setSetup((s) => ({ ...s, stepsOverride: list }));
     else if (target === 'update') {
       updateRecipe(recipe.id, { customSteps: list });
       setSetup((s) => ({ ...s, stepsOverride: undefined }));
     } else {
-      const { id, createdAt, updatedAt, ...rest } = recipe;
-      const mine = addRecipe({ ...rest, title: `${recipe.title}, my version`, customSteps: list, baseRecipeId: recipe.baseRecipeId || id, isDefault: false });
-      setSelectedRecipeForBrew(mine);
+      // "My version" gets a name first (unique, editable)
+      setPendingSteps(list);
+      return;
     }
     setPhase('brew');
   };
@@ -122,6 +218,48 @@ export const BrewStation: React.FC<{ visible: boolean; onState: (s: BrewState) =
         <TasteView m={m} layout={layout} stepTimes={finished.stepTimes} totalSec={finished.totalSec}
           onDone={() => { timer.reset(); setFinished(null); setPhase('brew'); setResetToken((t) => t + 1); }} />
       )}
+      {pendingSteps && (
+        <SaveRecipeSheet title="Save as my version" current={{ ...recipe, title: `${recipe.title} (my version)` }} canUpdate={false} side={side}
+          onClose={() => setPendingSteps(null)}
+          onSave={(name) => {
+            const { id, createdAt, updatedAt, isAdHoc, ...rest } = recipe;
+            const mine = addRecipe({ ...rest, title: name, customSteps: pendingSteps, baseRecipeId: recipe.baseRecipeId || id, isDefault: false });
+            setSelectedRecipeForBrew(mine);
+            setPendingSteps(null);
+            setPhase('brew');
+          }} />
+      )}
+      {overlay === 'rig' && <RigSheet m={m} side={side} onClose={() => setOverlay(null)} onOpenGear={() => { setOverlay(null); onOpenGear(m.method?.parent ?? recipe.category); }} />}
+      {restartAsk && (
+        <Sheet side={false} title="Restart this brew?" sub="Time, step times and +5 s extensions reset. Your prep and dose, grind and temperature changes stay." onClose={() => setRestartAsk(false)}
+          footer={<><Btn className="flex-1" onClick={() => setRestartAsk(false)}>Keep brewing</Btn><Btn variant="primary" className="flex-1" onClick={doRestart}><RotateCcw className="w-5 h-5" />Restart</Btn></>}>
+          <p className="text-[14.5px]">The timer goes back to step 1 and waits until you tap <b>Start brew</b>{voiceOn ? ' or say “Start brew”' : ''}.</p>
+        </Sheet>
+      )}
+      {dataAsk && (
+        <Sheet side={false} title={dataAsk === 'cellular' ? 'Voice control may use mobile data' : 'No internet connection'} onClose={() => setDataAsk(null)}
+          footer={<>
+            <Btn className="flex-1" onClick={() => setDataAsk(null)}>Cancel</Btn>
+            <Btn variant="primary" className="flex-[1.4]" onClick={() => {
+              if (dataAsk === 'cellular') { cellularOk.current = true; if (dontAsk) setFlag('voiceDataWarning', false); }
+              setDataAsk(null);
+              void beginVoice();
+            }}>{dataAsk === 'cellular' ? 'Use mobile data' : 'Try anyway'}</Btn>
+          </>}>
+          {dataAsk === 'cellular' ? (
+            <>
+              <p className="text-[14.5px] leading-snug">Voice control uses your phone’s speech service, which can send audio over the internet. Connect to Wi‑Fi to avoid data charges.</p>
+              <button type="button" role="checkbox" aria-checked={dontAsk} onClick={() => setDontAsk((x) => !x)} className="mt-3 flex items-center gap-2.5 min-h-[48px] text-[14px] font-semibold">
+                <i className={`w-5 h-5 border-[1.5px] border-ink flex items-center justify-center ${dontAsk ? 'bg-ink text-paper' : ''}`}>{dontAsk && <Check className="w-3.5 h-3.5" strokeWidth={3} />}</i>
+                Don’t ask again on mobile data
+              </button>
+            </>
+          ) : (
+            <p className="text-[14.5px] leading-snug">Voice control needs Wi‑Fi or mobile data, unless your phone has the offline English voice pack (Android Settings → Google → Voice → Offline speech recognition).</p>
+          )}
+        </Sheet>
+      )}
+      {heard && <div role="status" className="fixed left-1/2 -translate-x-1/2 top-[calc(var(--safe-top)+12px)] z-50 bg-ink text-paper px-4 py-2.5 text-[14px] font-semibold max-w-[92vw] text-center">{heard}</div>}
       {overlay === 'change' && <ChangeSheet m={m} side={side} onClose={() => setOverlay(null)} />}
       {overlay === 'picker' && <RecipePicker m={m} side={side} onPick={(r) => setSelectedRecipeForBrew(r)} onClose={() => setOverlay(null)} />}
     </div>

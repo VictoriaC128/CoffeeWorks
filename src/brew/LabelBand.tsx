@@ -67,6 +67,9 @@ export const LabelBand: React.FC<{ m: BrewModel; variant: 'full' | 'simple' | 'c
         <div className="flex-1 min-w-0">
           <div className="text-[11px] font-bold uppercase tracking-[0.12em] opacity-85 truncate">{lotLine}</div>
           <div className="mt-1">{Title}</div>
+          {m.timer.started && (
+            <div className="text-[12px] opacity-90 mt-0.5 truncate">{[m.gear?.name, m.bean ? `${m.bean.name}${age !== undefined ? ` · ${age} d` : ''}` : undefined].filter(Boolean).join(' · ')}</div>
+          )}
         </div>
         <div className="flex gap-2 shrink-0">
           <LockChip />

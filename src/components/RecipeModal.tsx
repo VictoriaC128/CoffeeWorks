@@ -6,6 +6,7 @@ import { SmartDropdownWithOthers } from './SmartDropdownWithOthers';
 import { Btn, Sheet } from '../brew/ui';
 import { MODES } from '../brew/modes';
 import { MethodEditor } from './BrewMethods';
+import { isNameTaken, nextFreeName } from '../brew/names';
 import {
   ESPRESSO_MACHINE_OPTIONS,
   ESPRESSO_BASKET_OPTIONS,
@@ -39,7 +40,10 @@ export const RecipeModal: React.FC<Props> = ({ isOpen, onClose, recipeToEdit }) 
     getLastUsedTools,
     updateLastUsedTools,
     customMethods,
+    recipes,
+    gearProfiles,
   } = useCoffee();
+  const [gearId, setGearId] = useState<string>('');
 
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState<CoffeeCategory>('espresso');
@@ -185,6 +189,7 @@ export const RecipeModal: React.FC<Props> = ({ isOpen, onClose, recipeToEdit }) 
       setTitle(recipeToEdit.title);
       setCategory(recipeToEdit.category);
       setMethodId(recipeToEdit.methodId);
+      setGearId(recipeToEdit.gearId || '');
       setBeanId(recipeToEdit.beanId || '');
       setWaterProfileId(recipeToEdit.waterProfileId || '');
       setDoseGrams(recipeToEdit.doseGrams);
@@ -212,6 +217,7 @@ export const RecipeModal: React.FC<Props> = ({ isOpen, onClose, recipeToEdit }) 
       const startingCat = (userPreferences.primaryCategory as CoffeeCategory) || 'espresso';
       setCategory(startingCat);
       setMethodId(undefined);
+      setGearId('');
       setBeanId(beans[0]?.id || '');
       setWaterProfileId(waterProfiles[0]?.id || '');
       setPreInfusionSeconds(5);
@@ -224,6 +230,10 @@ export const RecipeModal: React.FC<Props> = ({ isOpen, onClose, recipeToEdit }) 
       applyPreviousSelectionsForCategory(startingCat);
     }
   }, [recipeToEdit, isOpen]);
+
+  // Names are unique. Updating a recipe in place may keep its own name; a new recipe or revision may not.
+  const nameExceptId = recipeToEdit && !saveAsNewRevision ? recipeToEdit.id : undefined;
+  const nameTaken = title.trim() !== '' && isNameTaken(title, recipes, nameExceptId);
 
   if (!isOpen) return null;
 
@@ -251,7 +261,7 @@ export const RecipeModal: React.FC<Props> = ({ isOpen, onClose, recipeToEdit }) 
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim()) return;
+    if (!title.trim() || nameTaken) return;
 
     const basketSpec: BasketSpec | undefined =
       (category === 'espresso' || category === 'manual_lever') && basketBrand && basketBrand !== 'N/A'
@@ -266,6 +276,7 @@ export const RecipeModal: React.FC<Props> = ({ isOpen, onClose, recipeToEdit }) 
       title,
       category,
       methodId,
+      gearId: gearId || undefined,
       beanId: beanId || undefined,
       waterProfileId: (waterProfileId && waterProfileId !== 'N/A') ? waterProfileId : undefined,
       doseGrams,
@@ -444,9 +455,27 @@ export const RecipeModal: React.FC<Props> = ({ isOpen, onClose, recipeToEdit }) 
               placeholder="e.g. Morning slayer-profile shot"
               value={title}
               onChange={e => setTitle(e.target.value)}
-              className={fieldCls}
+              className={`${fieldCls} ${nameTaken ? '!border-bad' : ''}`}
+              aria-invalid={nameTaken}
             />
+            {nameTaken && (
+              <div role="alert" className="mt-2 border-2 border-bad p-2.5 text-[13.5px] leading-snug">
+                A recipe called <b>"{title.trim()}"</b> already exists. Pick another name, or add a number.
+                <button type="button" onClick={() => setTitle(nextFreeName(title, recipes, nameExceptId))} className="block mt-2 min-h-[44px] px-3 border border-ink font-bold">
+                  Use "{nextFreeName(title, recipes, nameExceptId)}"
+                </button>
+              </div>
+            )}
           </div>
+          <label className="block sm:col-span-3">
+            <span className="label-caps block mb-1.5">Rig · from your Gear</span>
+            <select value={gearId} onChange={e => setGearId(e.target.value)} className={fieldCls}>
+              <option value="">First {MODES[customMethods.find(x => x.id === methodId)?.parent ?? category].label} rig in Gear</option>
+              {[...gearProfiles].sort((a, b) => Number(b.category === category) - Number(a.category === category)).map(g => (
+                <option key={g.id} value={g.id}>{g.name}</option>
+              ))}
+            </select>
+          </label>
 
           <label className="flex items-center gap-3 min-h-[48px] px-3 border border-ink text-[14px] font-bold">
             <input

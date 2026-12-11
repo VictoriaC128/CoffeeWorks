@@ -12,6 +12,8 @@ export interface BrewSetup {
   grind: string;
   beanId?: string;
   waterProfileId?: string;
+  /** Rig used for this brew */
+  gearId?: string;
   prep: PrepItem[];
   prepDone: string[];
   /** "This brew only" steps from the step editor */
@@ -26,9 +28,39 @@ export function setupFrom(recipe: Recipe, gear?: GearProfile): BrewSetup {
     grind: recipe.grindSetting,
     beanId: recipe.beanId,
     waterProfileId: recipe.waterProfileId,
-    prep: recipe.prepItems?.length ? recipe.prepItems : defaultPrep(recipe, gear),
+    gearId: gear?.id,
+    prep: mergePrep(defaultPrep(recipe, gear), recipeChoices(recipe)),
     prepDone: [],
   };
+}
+
+type Choices = Record<string, { use: boolean; setting?: string }>;
+
+/** The recipe's saved Use/Skip choices (newer prepChoices, or older prepItems snapshots). */
+export function recipeChoices(recipe: Recipe): Choices {
+  if (recipe.prepChoices) return recipe.prepChoices;
+  const out: Choices = {};
+  (recipe.prepItems || []).forEach((p) => { out[p.id] = { use: p.use }; });
+  return out;
+}
+
+/** Live tools from the rig, with the user's Use/Skip choices laid on top. */
+export function mergePrep(base: PrepItem[], choices: Choices): PrepItem[] {
+  return base.map((p) => (choices[p.id] ? { ...p, use: choices[p.id].use, setting: choices[p.id].setting ?? p.setting } : p));
+}
+
+export function choicesFromPrep(prep: PrepItem[]): Choices {
+  const out: Choices = {};
+  prep.forEach((p) => { out[p.id] = { use: p.use }; });
+  return out;
+}
+
+/** The rig a recipe brews with: the chosen one, else the recipe's, else the first rig for its method. */
+export function rigFor(recipe: Recipe, gear: GearProfile[], method?: CustomMethod, chosenId?: string): GearProfile | undefined {
+  const cat = method?.parent ?? recipe.category;
+  return gear.find((g) => g.id === chosenId)
+    ?? gear.find((g) => g.id === recipe.gearId)
+    ?? gear.find((g) => g.category === cat);
 }
 
 export interface BrewModel {
@@ -49,8 +81,11 @@ export interface BrewModel {
   /** Sessions of this recipe, newest first */
   history: BrewSession[];
   brewNumber: number;
-  open: (view: 'prep' | 'steps' | 'change' | 'picker') => void;
+  open: (view: 'prep' | 'steps' | 'change' | 'picker' | 'rig') => void;
   finish: () => void;
+  /** Ask to restart (confirm first); the timer then waits for Start brew */
+  askRestart: () => void;
+  voice: { on: boolean; busy: boolean; toggle: () => void };
 }
 
 export function beanAgeDays(bean?: Bean): number | undefined {

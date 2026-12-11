@@ -44,9 +44,12 @@ function useCounts() {
 
 /** The six main methods, plus Others once the user has a recipe there. */
 function useDrivers(): CoffeeCategory[] {
-  const { recipes } = useCoffee();
+  const { recipes, userPreferences } = useCoffee();
   const hasOthers = recipes.some((r) => r.category === 'other');
-  return ALL_MODES.filter((c) => c !== 'other' || hasOthers);
+  const fav = userPreferences.favouriteCategories || [];
+  const rank = (c: CoffeeCategory) => (fav.includes(c) ? fav.indexOf(c) : fav.length + ALL_MODES.indexOf(c));
+  // Favourites from first-start setup come first, in the order picked
+  return ALL_MODES.filter((c) => c !== 'other' || hasOthers).sort((a, b) => rank(a) - rank(b));
 }
 
 function useActiveDriver(): CoffeeCategory | undefined {

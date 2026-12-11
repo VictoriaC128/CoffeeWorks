@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Minus, Plus, X } from 'lucide-react';
 import { onBack } from '../platform/native';
 
@@ -6,7 +6,7 @@ type BtnProps = React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'pri
 
 /** Square, ruled buttons. Primary is ink; there is one primary per screen. */
 export const Btn: React.FC<BtnProps> = ({ variant = 'secondary', size = 'lg', className = '', ...rest }) => {
-  const base = 'inline-flex items-center justify-center gap-2 font-bold border select-none disabled:opacity-40 disabled:pointer-events-none active:translate-y-px';
+  const base = 'inline-flex items-center justify-center gap-2 font-bold border select-none whitespace-nowrap disabled:opacity-40 disabled:pointer-events-none active:translate-y-px';
   const h = size === 'lg' ? 'min-h-[56px] px-6 text-[16px]' : 'min-h-[44px] px-4 text-[14px]';
   const v = variant === 'primary'
     ? 'bg-ink text-paper border-ink'
@@ -78,5 +78,58 @@ export const Sheet: React.FC<{ title: string; sub?: React.ReactNode; onClose: ()
         {footer && <footer className="border-t border-ink px-5 py-3 flex gap-2.5">{footer}</footer>}
       </section>
     </div>
+  );
+};
+
+/**
+ * A big reading you can tap to type a new value. The − / + steppers stay
+ * next to it for small changes. `onCommit` returns false to reject the text.
+ */
+export const TapToType: React.FC<{
+  value: string;
+  unit?: string;
+  label: string;
+  onCommit: (text: string) => boolean;
+  numeric?: boolean;
+  className?: string;
+}> = ({ value, unit, label, onCommit, numeric = true, className = '' }) => {
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState(value);
+  const [bad, setBad] = useState(false);
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (editing) { ref.current?.focus(); ref.current?.select(); } }, [editing]);
+  const commit = () => {
+    if (text.trim() === '' || text.trim() === value) { setEditing(false); setBad(false); return; }
+    if (onCommit(text)) { setEditing(false); setBad(false); } else { setBad(true); window.setTimeout(() => { setEditing(false); setBad(false); }, 900); }
+  };
+  if (editing) {
+    return (
+      <span className={`inline-flex items-baseline ${className}`}>
+        <input
+          ref={ref}
+          value={text}
+          inputMode={numeric ? 'decimal' : 'text'}
+          enterKeyHint="done"
+          aria-label={label}
+          aria-invalid={bad}
+          onChange={(e) => setText(e.target.value)}
+          onBlur={commit}
+          onKeyDown={(e) => { if (e.key === 'Enter') commit(); if (e.key === 'Escape') { setEditing(false); setBad(false); } }}
+          className={`num font-extrabold bg-tint border-b-2 ${bad ? 'border-bad text-bad' : 'border-ink'} outline-none px-1 w-[4.2ch] min-w-[3ch]`}
+          style={{ fontSize: 'inherit', lineHeight: 'inherit', width: `${Math.max(3, text.length + 1)}ch` }}
+        />
+        {unit && <span className="text-[18px] font-semibold text-mute ml-1 tracking-normal" style={{ fontStretch: '100%' }}>{unit}</span>}
+      </span>
+    );
+  }
+  return (
+    <button
+      type="button"
+      onClick={() => { setText(value); setEditing(true); }}
+      aria-label={`${label}: ${value}${unit ? ` ${unit}` : ''}. Tap to type a new value`}
+      className={`inline-flex items-baseline text-left underline decoration-dotted decoration-2 underline-offset-[6px] decoration-rule ${className}`}
+    >
+      {value}{unit && <span className="text-[18px] font-semibold text-mute ml-1 tracking-normal no-underline" style={{ fontStretch: '100%' }}>{unit}</span>}
+    </button>
   );
 };

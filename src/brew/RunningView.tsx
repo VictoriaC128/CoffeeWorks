@@ -1,8 +1,8 @@
 import React from 'react';
-import { Check, Pause, Play, Plus, SkipForward } from 'lucide-react';
-import { BrewModel, finishLabel, runningAdvice } from './model';
+import { Check, Mic, MicOff, Pause, Play, Plus, RotateCcw, SkipForward } from 'lucide-react';
+import { BrewModel, beanAgeDays, finishLabel, runningAdvice } from './model';
 import { LabelBand, LockChip } from './LabelBand';
-import { Timeline } from './Timeline';
+import { BoldTimeline, Timeline } from './Timeline';
 import { Btn } from './ui';
 import { useSettings } from '../settings/SettingsContext';
 import * as F from '../settings/format';
@@ -103,18 +103,75 @@ const Controls: React.FC<{ m: BrewModel; layout: LayoutMode }> = ({ m, layout })
       </>
     );
   }
-  const sz = layout === 'full' ? 'lg' : 'md';
+  const sz = 'md';
+  const tight = layout === 'simple' ? '!px-1.5 !gap-1' : '';
   return (
     <>
-      <Btn onClick={t.toggle} size={sz} aria-label={t.running ? 'Pause' : 'Resume'}>
+      <Btn onClick={t.toggle} size={sz} className={tight} aria-label={t.running ? 'Pause' : 'Resume'}>
         {t.running ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}{t.running ? 'Pause' : 'Resume'}
       </Btn>
-      <Btn onClick={() => t.addTime(5)} size={sz} aria-label="Add 5 seconds to this step"><Plus className="w-4 h-4" />5 s</Btn>
-      <Btn onClick={t.next} size={sz} disabled={last} aria-label="Next step"><SkipForward className="w-4 h-4" />{layout === 'simple' ? 'Next' : 'Next step'}</Btn>
-      <Btn variant="primary" onClick={m.finish} size={layout === 'compact' ? 'md' : 'lg'} className={layout === 'simple' ? 'col-span-full' : 'ml-auto px-8'}>
+      <Btn onClick={() => t.addTime(5)} size={sz} className={tight} aria-label="Add 5 seconds to this step"><Plus className="w-4 h-4" />5 s</Btn>
+      <Btn onClick={t.next} size={sz} className={tight} disabled={last} aria-label="Next step"><SkipForward className="w-4 h-4" />{layout === 'simple' ? 'Next' : 'Next step'}</Btn>
+      <Btn onClick={m.askRestart} size={sz} className={tight} aria-label="Restart brew"><RotateCcw className="w-4 h-4" />{layout === 'simple' ? '' : 'Restart'}</Btn>
+      <Btn variant="primary" onClick={m.finish} size={layout === 'compact' ? 'md' : 'lg'} className={layout === 'simple' ? 'col-span-full' : 'ml-auto px-6'}>
         <Check className="w-5 h-5" />{finishLabel(m.recipe.category)}
       </Btn>
     </>
+  );
+};
+
+/* ---------- voice ---------- */
+const VoiceBtn: React.FC<{ m: BrewModel; compact?: boolean }> = ({ m, compact }) => (
+  <button type="button" onClick={m.voice.toggle} aria-pressed={m.voice.on} disabled={m.voice.busy}
+    aria-label={m.voice.on ? 'Voice control on. Tap to turn off' : 'Turn on voice control'}
+    className={`inline-flex items-center gap-1.5 border font-extrabold uppercase tracking-[0.06em] shrink-0 ${compact ? 'min-h-[40px] px-2.5 text-[11px]' : 'min-h-[48px] px-3.5 text-[12px]'} ${m.voice.on ? 'bg-ink text-paper border-ink' : 'border-ink'}`}>
+    {m.voice.on ? <Mic className="w-4 h-4" /> : <MicOff className="w-4 h-4" />}
+    {m.voice.busy ? '…' : m.voice.on ? 'Listening' : 'Voice'}
+  </button>
+);
+
+/* ---------- before you start ---------- */
+const BeforeStart: React.FC<{ m: BrewModel; layout: LayoutMode }> = ({ m, layout }) => {
+  const { u } = useView(m);
+  const age = beanAgeDays(m.bean);
+  const g = m.gear;
+  const gearSub = g ? [g.dripperModel || g.machineModel?.split('/')[0].trim(), g.grinderModel?.split('(')[0].trim(), g.filterPaperType?.split('/')[0].trim()].filter(Boolean).join(' · ') : 'Add a rig in Gear';
+  const fresh = age === undefined ? '' : age < (m.bean?.degassingDaysIdeal ?? 7) ? 'resting' : age <= 45 ? 'peak window' : 'past peak';
+  const rows: { k: string; v: React.ReactNode; s: React.ReactNode; open: () => void; label: string }[] = [
+    { k: layout === 'full' ? 'Brewing method' : 'Method', v: <><i className={`inline-block w-3 h-3 mr-1.5 align-[1px] ${m.mode.bg}`} />{m.methodName}</>, s: `${m.steps.length} steps · ${F.clock(m.timer.totalPlanned, u)}`, open: () => m.open('picker'), label: 'brewing method' },
+    { k: layout === 'full' ? 'Main gear' : 'Gear', v: g?.name ?? 'No rig yet', s: gearSub, open: () => m.open('rig'), label: 'gear' },
+    { k: 'Beans', v: m.bean?.name ?? 'No bean set', s: age !== undefined ? <><i className={`inline-block w-2.5 h-2.5 mr-1 ${fresh === 'peak window' ? 'bg-ok' : fresh === 'past peak' ? 'bg-bad' : 'border border-ink'}`} />{age} d off roast · {fresh}</> : 'Add a roast date in Beans', open: () => m.open('change'), label: 'beans' },
+  ];
+  const changeBtn = (r: typeof rows[number]) => (
+    <button type="button" onClick={r.open} aria-label={`Change ${r.label}`} className="shrink-0 min-h-[40px] px-2.5 border border-ink text-[11px] font-extrabold uppercase tracking-[0.06em]">Change</button>
+  );
+  if (layout === 'full' || layout === 'compact') {
+    return (
+      <section className="grid grid-cols-3 border-b border-ink shrink-0" aria-label="Before you start">
+        {rows.map((r) => (
+          <div key={r.k} className={`${layout === 'compact' ? 'px-3 py-1.5' : 'px-5 py-2.5'} border-r border-rule last:border-r-0 flex items-center gap-3 min-w-0`}>
+            <div className="min-w-0 flex-1">
+              <div className="label-caps !text-[10px]">{r.k}</div>
+              <div className={`font-extrabold truncate ${layout === 'compact' ? 'text-[14px]' : 'text-[18px]'}`}>{r.v}</div>
+              {layout === 'full' && <div className="text-[12.5px] text-mute truncate">{r.s}</div>}
+            </div>
+            {changeBtn(r)}
+          </div>
+        ))}
+      </section>
+    );
+  }
+  return (
+    <section className="border-b border-ink shrink-0" aria-label="Before you start">
+      <div className="flex justify-between items-baseline px-4 pt-1.5"><b className="text-[11.5px] tracking-[0.1em] uppercase">Before you start</b><span className="text-[11.5px] text-mute">Tap Change to swap</span></div>
+      {rows.map((r) => (
+        <div key={r.k} className="grid grid-cols-[56px_1fr_auto] gap-2.5 items-center px-4 py-1 border-t border-rule min-h-[48px]">
+          <span className="label-caps !text-[10px]">{r.k}</span>
+          <div className="min-w-0"><div className="text-[14.5px] font-bold truncate leading-tight">{r.v}</div><div className="text-[11.5px] text-mute truncate">{r.s}</div></div>
+          {changeBtn(r)}
+        </div>
+      ))}
+    </section>
   );
 };
 
@@ -154,6 +211,7 @@ const SidePanels: React.FC<{ m: BrewModel; compact?: boolean }> = ({ m, compact 
 /* ---------- layouts ---------- */
 export const RunningView: React.FC<{ m: BrewModel; layout: LayoutMode }> = ({ m, layout }) => {
   const { t, u, step, inStep, target, count, w } = useView(m);
+  void step;
   const caption = (
     <span>Timeline · planned · <button type="button" className="underline font-bold text-ink" onClick={() => m.open('steps')}>Edit steps</button></span>
   );
@@ -165,7 +223,8 @@ export const RunningView: React.FC<{ m: BrewModel; layout: LayoutMode }> = ({ m,
     return (
       <div className="min-h-full flex flex-col">
         <LabelBand m={m} variant="full" />
-        <section className="grid grid-cols-[1fr_300px] border-b border-ink flex-1 min-h-[300px]">
+        {!t.started && <BeforeStart m={m} layout="full" />}
+        <section className="grid grid-cols-[1fr_300px] border-b border-ink flex-1 min-h-[260px]">
           <div className="px-7 pt-4 pb-4 flex flex-col">
             <StepCaption m={m} started={t.started} idx={t.stepIndex} />
             <div className="text-[22px] font-bold mt-1.5">{step?.name}</div>
@@ -176,12 +235,25 @@ export const RunningView: React.FC<{ m: BrewModel; layout: LayoutMode }> = ({ m,
           </div>
           <SidePanels m={m} />
         </section>
-        <StepBoxes m={m} />
-        <div className="px-7 pt-2">{timeline(26)}</div>
-        <Advice m={m} className="mx-7 mt-2" />
-        <footer className="border-t border-ink mt-3 flex items-center gap-3 px-7 py-3">
+        <div className="px-7 pt-2 pb-1 border-b border-rule shrink-0">
+          <div className="flex justify-between text-[12px] text-mute font-bold">
+            <span>Timeline · <button type="button" className="underline text-ink" onClick={() => m.open('steps')}>Edit steps</button></span>
+            <span>{t.started ? <><b className="text-flow">{F.clock(t.elapsedSec, u)}</b> of {F.clock(t.totalPlanned, u)}</> : `${F.clock(t.totalPlanned, u)} total`}</span>
+          </div>
+          <BoldTimeline steps={m.steps} segments={t.timeline} stepIndex={t.stepIndex} inStepSec={inStep} elapsedSec={t.elapsedSec} started={t.started} actual={t.actual}
+            cssVar={m.mode.cssVar} onClass={m.mode.on} size="tablet" fmtTime={(x) => F.clock(x, u)} fmtWeight={w}
+            lead={
+              <button type="button" onClick={() => m.open('prep')} className="mt-3.5 h-[104px] w-[118px] shrink-0 bg-tint border-2 border-ink px-3 flex flex-col justify-center text-left" aria-label="Open brew prep">
+                <span className="label-caps !text-[10.5px]">00 Prep{m.setup.prepDone.length ? ' ✓' : ''}</span>
+                <span className="num text-[30px] font-extrabold leading-none mt-1">{F.text(F.coffee(m.setup.dose, u))}</span>
+                <span className="text-[12.5px] underline text-mute mt-1">{m.mode.pressure ? 'Beans prep' : 'Brew prep'}</span>
+              </button>
+            } />
+        </div>
+        <footer className="border-t border-ink mt-auto flex items-center gap-3 px-7 py-3">
           <Controls m={m} layout={layout} />
-          {t.started && <span className="order-last sm:order-none text-[12px] text-mute whitespace-nowrap hidden xl:inline">{m.lot} · brew {m.brewNumber}</span>}
+          <DialInTip m={m} />
+          <VoiceBtn m={m} />
           <LockChip className="order-none" />
         </footer>
       </div>
@@ -192,6 +264,7 @@ export const RunningView: React.FC<{ m: BrewModel; layout: LayoutMode }> = ({ m,
     return (
       <div className="h-full flex flex-col">
         <LabelBand m={m} variant="compact" />
+        {!t.started && <BeforeStart m={m} layout="compact" />}
         <section className="grid grid-cols-[1fr_236px] border-b border-ink flex-1 min-h-0">
           <div className="px-4 py-2 flex flex-col min-w-0">
             <div className="label-caps !text-[10px]">Step {t.stepIndex + 1} of {m.steps.length} <b className="text-ink normal-case tracking-normal text-[13px] ml-1.5">{step?.name}</b></div>
@@ -206,6 +279,7 @@ export const RunningView: React.FC<{ m: BrewModel; layout: LayoutMode }> = ({ m,
         <div className="px-4 pt-1">{timeline(14)}</div>
         <footer className="border-t border-ink flex items-center gap-2 px-3 py-1.5">
           <Controls m={m} layout={layout} />
+          <VoiceBtn m={m} compact />
         </footer>
       </div>
     );
@@ -217,13 +291,14 @@ export const RunningView: React.FC<{ m: BrewModel; layout: LayoutMode }> = ({ m,
   return (
     <div className="h-full flex flex-col">
       <LabelBand m={m} variant="simple" />
+      {!t.started && <BeforeStart m={m} layout="simple" />}
       <section className="px-4 pt-2.5 pb-2 border-b border-ink shrink-0">
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
             <StepCaption m={m} started={t.started} idx={t.stepIndex} />
             <div className="text-[17px] font-bold mt-0.5 truncate">{step?.name}</div>
           </div>
-          <DialInTip m={m} />
+          <div className="flex gap-1.5 shrink-0"><VoiceBtn m={m} compact /><DialInTip m={m} /></div>
         </div>
         <div className="flex items-end gap-3 mt-1">
           <div className="num font-extrabold leading-[0.84] whitespace-nowrap text-[clamp(64px,min(12vh,26vw),150px)]">{count}</div>
@@ -246,9 +321,14 @@ export const RunningView: React.FC<{ m: BrewModel; layout: LayoutMode }> = ({ m,
           </div>
         )}
       </div>
-      <div className="px-4 pt-1.5 pb-1 border-b border-rule shrink-0">{timeline(24, true)}</div>
+      <div className="px-4 pt-1.5 pb-1 border-b border-rule shrink-0">
+        {t.started
+          ? <BoldTimeline steps={m.steps} segments={t.timeline} stepIndex={t.stepIndex} inStepSec={inStep} elapsedSec={t.elapsedSec} started actual={t.actual}
+              cssVar={m.mode.cssVar} onClass={m.mode.on} size="phone" fmtTime={(x) => F.clock(x, u)} fmtWeight={w} />
+          : timeline(24, true)}
+      </div>
       <StepList m={m} />
-      <div className="shrink-0 border-t border-ink px-4 pt-2 pb-2.5 grid gap-2 grid-cols-3">
+      <div className={`shrink-0 border-t border-ink px-4 pt-2 pb-2.5 grid gap-2 ${t.started ? 'grid-cols-4' : 'grid-cols-3'}`}>
         <Controls m={m} layout="simple" />
       </div>
     </div>

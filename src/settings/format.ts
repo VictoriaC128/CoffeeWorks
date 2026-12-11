@@ -46,3 +46,31 @@ export function countdown(secondsLeft: number, u?: Units): string {
   return clock(Math.max(0, Math.ceil(secondsLeft - 1e-6)), u);
 }
 export const text = join;
+
+// ---- Typed input → stored metric values (null when it isn't a number) ----
+const num = (s: string) => {
+  const n = parseFloat(s.replace(',', '.').replace(/[^\d.\-]/g, ''));
+  return Number.isFinite(n) ? n : null;
+};
+/** Coffee typed in the user's coffee unit → grams */
+export function parseCoffee(s: string, u: Units): number | null {
+  const n = num(s);
+  if (n === null || n <= 0) return null;
+  return u.coffee === 'oz' ? +(n * G_PER_OZ).toFixed(1) : +n.toFixed(1);
+}
+/** Water typed in the user's water unit → grams (1 ml ≈ 1 g) */
+export function parseWater(s: string, u: Units): number | null {
+  const n = num(s);
+  if (n === null || n <= 0) return null;
+  return u.water === 'oz' ? Math.round(n * ML_PER_FLOZ) : Math.round(n);
+}
+export function parseScale(s: string, u: Units, isWater: boolean): number | null {
+  return isWater ? parseWater(s, u) : parseCoffee(s, u);
+}
+/** Temperature typed in °C or °F → °C */
+export function parseTemp(s: string, u: Units): number | null {
+  const n = num(s);
+  if (n === null) return null;
+  const c = u.temp === 'f' ? (n - 32) * 5 / 9 : n;
+  return c > 0 && c <= 105 ? +c.toFixed(1) : null;
+}

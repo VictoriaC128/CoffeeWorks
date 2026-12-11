@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { Camera, Image as ImageIcon, Plus } from 'lucide-react';
+import { addPhoto, deletePhoto, photoSrc, PhotoSource } from '../platform/photos';
 import { BrewModel } from './model';
 import { Btn, Caps } from './ui';
 import { StepTime } from './useBrewTimer';
@@ -42,6 +43,8 @@ export const TasteView: React.FC<{ m: BrewModel; layout: LayoutMode; stepTimes: 
   const [tasteNotes, setTasteNotes] = useState('');
   const [tds, setTds] = useState('');
   const [saved, setSaved] = useState(false);
+  const [photo, setPhoto] = useState<string | undefined>(undefined);
+  const snap = async (src: PhotoSource) => { const p = await addPhoto(src, 'brew'); if (p) setPhoto(p); };
   const wide = layout !== 'simple';
 
   const tdsN = parseFloat(tds);
@@ -57,7 +60,7 @@ export const TasteView: React.FC<{ m: BrewModel; layout: LayoutMode; stepTimes: 
     [suggestion, showBase, extraTags],
   );
   const sourceLine = suggestion.source === 'recorded'
-    ? `From your notes for ${bean?.name ?? 'this bean'}`
+    ? `${bean?.userNotes?.length ? 'Your notes first, then the bag’s' : 'From the notes'} for ${bean?.name ?? 'this bean'}`
     : suggestion.source === 'profile'
       ? `Top 5 for this bean: ${[bean?.origin, bean?.processMethod?.replace(/_/g, ' '), bean?.roastLevel?.replace(/_/g, '-')].filter(Boolean).join(' · ')}`
       : 'Top 10 espresso notes';
@@ -87,6 +90,7 @@ export const TasteView: React.FC<{ m: BrewModel; layout: LayoutMode; stepTimes: 
       waterGrams: setup.water,
       stepTimes,
       prepUsed: setup.prep.map((p) => ({ name: p.name, tool: p.tool, use: p.use })),
+      photoPath: photo,
       toolsUsed: {
         machine: m.gear?.machineModel,
         grinder: m.gear?.grinderModel,
@@ -193,6 +197,23 @@ export const TasteView: React.FC<{ m: BrewModel; layout: LayoutMode; stepTimes: 
         </div>
 
         <aside className={`${wide ? 'border-l' : 'border-t'} border-rule px-5 py-4 flex flex-col gap-3`}>
+          <div>
+            <Caps className="mb-1.5">Photo of this brew</Caps>
+            {photo ? (
+              <div className="flex items-start gap-3">
+                <img src={photoSrc(photo)} alt="Your brew" className="w-28 h-28 object-cover border border-ink" />
+                <div className="flex flex-col gap-2">
+                  <Btn size="md" onClick={() => snap('camera')}><Camera className="w-4 h-4" aria-hidden />Retake</Btn>
+                  <Btn size="md" variant="ghost" className="!px-0" onClick={() => { void deletePhoto(photo); setPhoto(undefined); }}>Remove</Btn>
+                </div>
+              </div>
+            ) : (
+              <div className="flex gap-2">
+                <Btn size="md" className="flex-1" onClick={() => snap('camera')}><Camera className="w-4 h-4" aria-hidden />Take photo</Btn>
+                <Btn size="md" className="flex-1" onClick={() => snap('gallery')}><ImageIcon className="w-4 h-4" aria-hidden />From gallery</Btn>
+              </div>
+            )}
+          </div>
           <label className="block">
             <Caps className="mb-1">Pour notes</Caps>
             <textarea value={pourNotes} onChange={(e) => setPourNotes(e.target.value)} rows={3} placeholder="How the pours, bed and drawdown went" className="w-full border border-ink p-3 text-[15px] leading-snug bg-paper" />
